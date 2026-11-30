@@ -583,6 +583,62 @@ CBaseEntity* CBasePlayerItem::Respawn()
 	return pNewWeapon;
 }
 
+string_t CBasePlayerItem::GetWeaponName(CBasePlayerItem* pItem)
+{
+	if(FClassnameIs(pItem->pev, "weapon_crowbar"))
+		return "Crowbar";
+	else if(FClassnameIs(pItem->pev, "weapon_knife"))
+		return "Combat Knife";
+	else if(FClassnameIs(pItem->pev, "weapon_pipewrench"))
+		return "Pipe Wrench";
+	else if(FClassnameIs(pItem->pev, "weapon_9mmhandgun"))
+		return "Silenced Glock";
+	else if(FClassnameIs(pItem->pev, "weapon_357"))
+		return ".357 Magnum";
+	else if(FClassnameIs(pItem->pev, "weapon_eagle"))
+		return "Desert Eagle";
+	else if(FClassnameIs(pItem->pev, "weapon_m4"))
+		return "M4A1 GL";
+	else if(FClassnameIs(pItem->pev, "weapon_9mmAR"))
+		return "MP5";
+	else if(FClassnameIs(pItem->pev, "weapon_shotgun"))
+		return "SPAS-12";
+	else if(FClassnameIs(pItem->pev, "weapon_crossbow"))
+		return "Scoped Crossbow";
+	else if(FClassnameIs(pItem->pev, "weapon_m249"))
+		return "Minimi M249";
+	else if(FClassnameIs(pItem->pev, "weapon_sniperrifle"))
+		return "M40A1 Sniper";
+	else if(FClassnameIs(pItem->pev, "weapon_rpg"))
+		return "Rocket Launcher";
+	else if(FClassnameIs(pItem->pev, "weapon_gauss"))
+		return "Gauss Gun";
+	else if(FClassnameIs(pItem->pev, "weapon_egon"))
+		return "Tau Cannon";
+	else if(FClassnameIs(pItem->pev, "weapon_displacer"))
+		return "Displacer Gun";
+	else if(FClassnameIs(pItem->pev, "weapon_handgrenade"))
+		return "Frag Grenade";
+	else if(FClassnameIs(pItem->pev, "weapon_satchel"))
+		return "Satchel Charge";
+	else if(FClassnameIs(pItem->pev, "weapon_tripmine"))
+		return "Trip Mine";
+	// else if(FClassnameIs(pItem->pev, "weapon_snark"))
+	// 	return "???";
+	// else if(FClassnameIs(pItem->pev, "weapon_hornetgun"))
+	// 	return "???";
+	// else if(FClassnameIs(pItem->pev, "weapon_shockrifle"))
+	// 	return "???";
+	// else if(FClassnameIs(pItem->pev, "weapon_sporelauncher"))
+	// 	return "???";
+	// else if(FClassnameIs(pItem->pev, "weapon_grapple"))
+	// 	return "???";
+	// else if(FClassnameIs(pItem->pev, "weapon_penguin"))
+	// 	return "???";
+	else
+		return "???";
+}
+
 void CBasePlayerItem::DefaultTouch(CBaseEntity* pOther)
 {
 	// if it's not a player, ignore
@@ -594,15 +650,23 @@ void CBasePlayerItem::DefaultTouch(CBaseEntity* pOther)
 	// can I have this? (silently does nothing if the weapon's slot is already occupied by something else)
 	if (!g_pGameRules->CanHavePlayerItem(pPlayer, this))
 	{
+		// Add a HUD indicator on screen "Press E to swap weapon" as text or a
+		if (iItemSlot() != 4)
+		{
+			CBasePlayerItem* pOccupant = pPlayer->m_rgpPlayerItems[iItemSlot()];
+
+			if (pOccupant && !FClassnameIs(pOccupant->pev, STRING(pev->classname))) // && pOccupant->CanHolster())
+			{
+				ClientPrint(pPlayer->pev, HUD_PRINTCENTER,
+					"Press USE to swap\n%s for %s", GetWeaponName(pOccupant), GetWeaponName(this));
+			}
+		} 
 		if (gEvilImpulse101)
 		{
 			UTIL_Remove(this);
 		}
 		return;
 	}
-
-
-	
 
 	if (pOther->AddPlayerItem(this))
 	{
@@ -742,13 +806,13 @@ void CBasePlayerItem::Use(CBaseEntity* pActivator, CBaseEntity* pCaller, USE_TYP
 
 		Vector ejectVelocity = pPlayer->pev->velocity;
 		UTIL_MakeVectors(pPlayer->pev->angles);
-		Vector ejectOrigin = pPlayer->pev->origin + pPlayer->pev->view_ofs + gpGlobals->v_forward * 24;
+		Vector ejectOrigin = pPlayer->pev->origin + gpGlobals->v_forward * 24; // + pPlayer->pev->view_ofs + gpGlobals->v_forward * 24;
 
 		if (!pPlayer->RemovePlayerItem(pOccupant))
 			return;
 
 		pPlayer->ClearWeaponBit(pOccupant->m_iId);
-		pOccupant->EjectToWorld(ejectOrigin, ejectVelocity + gpGlobals->v_forward * 200);
+		pOccupant->EjectToWorld(ejectOrigin, ejectVelocity + gpGlobals->v_forward * 50);
 
 		if (!g_pGameRules->CanHavePlayerItem(pPlayer, this))
 			return; // shouldn't normally happen now that the slot is free

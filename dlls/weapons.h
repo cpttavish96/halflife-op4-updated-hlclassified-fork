@@ -271,6 +271,9 @@ public:
 	void EjectToWorld(const Vector& origin, const Vector& velocity); // put this item (already removed from its owner) back on the ground, keeping its current ammo state
 
 	string_t m_iszWorldModel = iStringNull; // cached w_ model, set in AttachToPlayer, used to restore the world model when ejected via EjectToWorld
+
+	string_t GetWeaponName(CBasePlayerItem* pItem);
+
 	void FallInit();
 	void CheckRespawn();
 	virtual bool GetItemInfo(ItemInfo* p) { return false; } // returns false if struct not filled out
