@@ -90,6 +90,23 @@ void CBaseMonster::RunAI()
 			GetEnemy();
 		}
 
+		if (m_MonsterState == MONSTERSTATE_COMBAT &&
+				m_hEnemy != NULL &&
+				m_hEnemy->IsPlayer() &&
+				FBitSet(m_hEnemy->pev->flags, FL_NOTARGET))
+		{
+			SetConditions(bits_COND_ENEMY_UNTARGETABLE);
+			pev->ideal_yaw = pev->angles.y;
+			m_hEnemy = NULL;
+
+			ClearConditions(
+				bits_COND_SEE_ENEMY |
+				bits_COND_ENEMY_OCCLUDED |
+				bits_COND_ENEMY_TOOFAR |
+				bits_COND_ENEMY_FACING_ME |
+				bits_COND_CAN_ATTACK);
+		}
+
 		// do these calculations if monster has an enemy.
 		if (m_hEnemy != NULL)
 		{

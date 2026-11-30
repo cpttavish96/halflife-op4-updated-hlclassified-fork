@@ -2752,6 +2752,7 @@
 //
 
 @PointClass base(Weapon, Targetx, RenderFields) studio("models/W_saw_clip.mdl") = ammo_556 : "M249 Ammo" []
+@PointClass base(Weapon, Targetx, RenderFields) studio("models/w_556clip.mdl") = ammo_556clip : "M249 Ammo" []
 @PointClass base(Weapon, Targetx, RenderFields) studio("models/w_m40a1clip.mdl") = ammo_762 : "Sniper Ammo" []
 
 //Spore ammo orientation refers to the direction that the base of the plant faces

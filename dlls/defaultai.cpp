@@ -278,6 +278,28 @@ Schedule_t slAlertStand[] =
 			"Alert Stand"},
 };
 
+Task_t tlSearchLastKnown[] =
+	{
+		{TASK_STOP_MOVING, 0},
+		{TASK_SET_FAIL_SCHEDULE, (float)SCHED_ALERT_STAND},
+		{TASK_GET_PATH_TO_ENEMY_LKP, 0},
+		{TASK_RUN_PATH, 0},
+		{TASK_WAIT_FOR_MOVEMENT, 0},
+		{TASK_SET_ACTIVITY, (float)ACT_IDLE},
+		{TASK_WAIT, (float)2},
+};
+
+Schedule_t slSearchLastKnown[] =
+	{
+		{tlSearchLastKnown,
+			ARRAYSIZE(tlSearchLastKnown),
+			bits_COND_NEW_ENEMY |
+				bits_COND_LIGHT_DAMAGE |
+				bits_COND_HEAVY_DAMAGE,
+			0,
+			"Search Last Known"},
+};
+
 //=========================================================
 // InvestigateSound - sends a monster to the location of the
 // sound that was just heard, to check things out.
@@ -904,6 +926,7 @@ Schedule_t* CBaseMonster::m_scheduleList[] =
 		slAlertFace,
 		slAlertSmallFlinch,
 		slAlertStand,
+		slSearchLastKnown,
 		slInvestigateSound,
 		slCombatStand,
 		slCombatFace,
@@ -1028,6 +1051,10 @@ Schedule_t* CBaseMonster::GetScheduleOfType(int Type)
 	case SCHED_ALERT_STAND:
 	{
 		return &slAlertStand[0];
+	}
+	case SCHED_SEARCH_LAST_KNOWN:
+	{
+		return &slSearchLastKnown[0];
 	}
 	case SCHED_COMBAT_STAND:
 	{

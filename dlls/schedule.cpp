@@ -193,7 +193,10 @@ bool CBaseMonster::FScheduleValid()
 		return false;
 	}
 
-	if (HasConditions(m_pSchedule->iInterruptMask | bits_COND_SCHEDULE_DONE | bits_COND_TASK_FAILED))
+	if (HasConditions(m_pSchedule->iInterruptMask |
+		bits_COND_ENEMY_UNTARGETABLE |
+		bits_COND_SCHEDULE_DONE |
+		bits_COND_TASK_FAILED))
 	{
 #ifdef DEBUG
 		if (HasConditions(bits_COND_TASK_FAILED) && m_failSchedule == SCHED_NONE)
@@ -1446,6 +1449,11 @@ Schedule_t* CBaseMonster::GetSchedule()
 			{
 				return GetScheduleOfType(SCHED_ALERT_SMALL_FLINCH);
 			}
+		}
+
+		else if (HasConditions(bits_COND_ENEMY_UNTARGETABLE))
+		{
+			return GetScheduleOfType(SCHED_SEARCH_LAST_KNOWN);
 		}
 
 		else if (HasConditions(bits_COND_HEAR_SOUND))

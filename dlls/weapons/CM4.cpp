@@ -35,7 +35,7 @@ void CM4::Spawn()
 	SET_MODEL(ENT(pev), "models/w_m4.mdl");
 	m_iId = WEAPON_M4;
 
-	m_iDefaultAmmo = MP5_DEFAULT_GIVE;
+	m_iDefaultAmmo = M4_DEFAULT_GIVE;
 
 	m_flNextGrenadeLoad = gpGlobals->time;
 
@@ -54,7 +54,7 @@ void CM4::Precache()
 
 	PRECACHE_MODEL("models/grenade.mdl"); // grenade
 
-	m_iClipMdl = PRECACHE_MODEL("models/w_m4clip.mdl");
+	m_iClipMdl = PRECACHE_MODEL("models/w_556clip.mdl");
 	PRECACHE_SOUND("items/9mmclip1.wav");
 
 	PRECACHE_SOUND("weapons/f_wep_draw_7.wav");
@@ -80,7 +80,7 @@ bool CM4::GetItemInfo(ItemInfo* p)
 	p->iMaxAmmo1 = M249_MAX_CARRY;
 	p->pszAmmo2 = "ARgrenades";
 	p->iMaxAmmo2 = M203_GRENADE_MAX_CARRY;
-	p->iMaxClip = M249_MAX_CLIP;
+	p->iMaxClip = M4_MAX_CLIP;
 	p->iSlot = 2;
 	p->iPosition = 3;
 	p->iFlags = 0;
@@ -326,7 +326,7 @@ void CM4::Reload()
 {
 	if (m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] > 0)
 	{
-		const bool bResult = DefaultReload(M249_MAX_CLIP, M4_RELOAD, 1.5);
+		const bool bResult = DefaultReload(M4_MAX_CLIP, M4_RELOAD, 1.5);
 
 		/*if (bResult)
 		{
@@ -397,3 +397,38 @@ void CM4::WeaponIdle()
 		}
 	}
 }
+
+class CAmmo556Clip : public CBasePlayerAmmo
+{
+public:
+	using BaseClass = CBasePlayerAmmo;
+
+	void Precache() override
+	{
+		PRECACHE_MODEL("models/w_556clip.mdl");
+		PRECACHE_SOUND("items/9mmclip1.wav");
+	}
+
+	void Spawn() override
+	{
+		Precache();
+
+		SET_MODEL(edict(), "models/w_556clip.mdl");
+
+		BaseClass::Spawn();
+	}
+
+	bool AddAmmo(CBaseEntity* pOther) override
+	{
+		if (pOther->GiveAmmo(AMMO_556CLIP_GIVE, "556", M249_MAX_CARRY) != -1)
+		{
+			EMIT_SOUND(edict(), CHAN_ITEM, "items/9mmclip1.wav", VOL_NORM, ATTN_NORM);
+
+			return true;
+		}
+
+		return false;
+	}
+};
+
+LINK_ENTITY_TO_CLASS(ammo_556clip, CAmmo556Clip);

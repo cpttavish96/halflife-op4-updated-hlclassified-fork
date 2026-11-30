@@ -327,36 +327,33 @@ void CBaseMonster::Look(int iDistance)
 				// don't check anything else about an entity that can't be seen, or an entity that you don't care about.
 				if (IRelationship(pSightEnt) != R_NO && FInViewCone(pSightEnt) && FVisible(pSightEnt))
 				{
+					if (pSightEnt->IsPlayer() && FBitSet(pSightEnt->pev->flags, FL_NOTARGET))
+					{
+						continue;
+					}
+
 					if (pSightEnt->IsPlayer())
 					{
-						if (!FBitSet(pSightEnt->pev->flags, FL_NOTARGET))
+						if ((pev->spawnflags & SF_MONSTER_WAIT_TILL_SEEN) != 0)
 						{
-							if ((pev->spawnflags & SF_MONSTER_WAIT_TILL_SEEN) != 0)
+							CBaseMonster* pClient;
+
+							pClient = pSightEnt->MyMonsterPointer();
+							// don't link this client in the list if the monster is wait till seen and the player isn't facing the monster
+							if (pSightEnt && !pClient->FInViewCone(this))
 							{
-								CBaseMonster* pClient;
-
-								pClient = pSightEnt->MyMonsterPointer();
-								// don't link this client in the list if the monster is wait till seen and the player isn't facing the monster
-								if (pSightEnt && !pClient->FInViewCone(this))
-								{
-									// we're not in the player's view cone.
-									continue;
-								}
-								else
-								{
-									// player sees us, become normal now.
-									pev->spawnflags &= ~SF_MONSTER_WAIT_TILL_SEEN;
-								}
+								// we're not in the player's view cone.
+								continue;
 							}
+							else
+							{
+								// player sees us, become normal now.
+								pev->spawnflags &= ~SF_MONSTER_WAIT_TILL_SEEN;
+							}
+						}
 
-							// if we see a client, remember that (mostly for scripted AI)
-							iSighted |= bits_COND_SEE_CLIENT;
-						}
-						else {
-							// Tavi: player is cloaked
-							// if we see a client, remember that (mostly for scripted AI)
-							iSighted |= bits_COND_ENEMY_DEAD;
-						}
+						// if we see a client, remember that (mostly for scripted AI)
+						iSighted |= bits_COND_SEE_CLIENT;
 					}
 
 					pSightEnt->m_pLink = m_pLink;
@@ -1205,11 +1202,16 @@ bool CBaseMonster::PopEnemy()
 	{
 		if (m_hOldEnemy[i] != NULL)
 		{
-			if (m_hOldEnemy[i]->IsAlive()) // cheat and know when they die
+			if (m_hOldEnemy[i]->IsAlive())
 			{
+				if (m_hOldEnemy[i]->IsPlayer() &&
+					FBitSet(m_hOldEnemy[i]->pev->flags, FL_NOTARGET))
+				{
+					continue;
+				}
+
 				m_hEnemy = m_hOldEnemy[i];
 				m_vecEnemyLKP = m_vecOldEnemy[i];
-				// ALERT( at_console, "remembering\n");
 				return true;
 			}
 			else
