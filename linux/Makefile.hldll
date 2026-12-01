@@ -194,6 +194,7 @@ HLDLL_OBJS = \
 	$(HLDLL_OBJ_DIR)/world.o \
 	$(HLDLL_OBJ_DIR)/xen.o \
 	$(HLDLL_OBJ_DIR)/zombie.o \
+	$(HLDLL_OBJ_DIR)/zombie_assassin.o \
 	$(HLDLL_OBJ_DIR)/zombie_barney.o \
 	$(HLDLL_OBJ_DIR)/zombie_soldier.o
 

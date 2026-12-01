@@ -586,57 +586,57 @@ CBaseEntity* CBasePlayerItem::Respawn()
 string_t CBasePlayerItem::GetWeaponName(CBasePlayerItem* pItem)
 {
 	if(FClassnameIs(pItem->pev, "weapon_crowbar"))
-		return "Crowbar";
+		return MAKE_STRING("Crowbar");
 	else if(FClassnameIs(pItem->pev, "weapon_knife"))
-		return "Combat Knife";
+		return MAKE_STRING("Combat Knife");
 	else if(FClassnameIs(pItem->pev, "weapon_pipewrench"))
-		return "Pipe Wrench";
+		return MAKE_STRING("Pipe Wrench");
 	else if(FClassnameIs(pItem->pev, "weapon_9mmhandgun"))
-		return "Silenced Glock";
+		return MAKE_STRING("Silenced Glock");
 	else if(FClassnameIs(pItem->pev, "weapon_357"))
-		return ".357 Magnum";
+		return MAKE_STRING(".357 Magnum");
 	else if(FClassnameIs(pItem->pev, "weapon_eagle"))
-		return "Desert Eagle";
+		return MAKE_STRING("Desert Eagle");
 	else if(FClassnameIs(pItem->pev, "weapon_m4"))
-		return "M4A1 GL";
+		return MAKE_STRING("M4A1 GL");
 	else if(FClassnameIs(pItem->pev, "weapon_9mmAR"))
-		return "MP5";
+		return MAKE_STRING("MP5");
 	else if(FClassnameIs(pItem->pev, "weapon_shotgun"))
-		return "SPAS-12";
+		return MAKE_STRING("SPAS-12");
 	else if(FClassnameIs(pItem->pev, "weapon_crossbow"))
-		return "Scoped Crossbow";
+		return MAKE_STRING("Scoped Crossbow");
 	else if(FClassnameIs(pItem->pev, "weapon_m249"))
-		return "Minimi M249";
+		return MAKE_STRING("Minimi M249");
 	else if(FClassnameIs(pItem->pev, "weapon_sniperrifle"))
-		return "M40A1 Sniper";
+		return MAKE_STRING("M40A1 Sniper");
 	else if(FClassnameIs(pItem->pev, "weapon_rpg"))
-		return "Rocket Launcher";
+		return MAKE_STRING("Rocket Launcher");
 	else if(FClassnameIs(pItem->pev, "weapon_gauss"))
-		return "Gauss Gun";
+		return MAKE_STRING("Gauss Gun");
 	else if(FClassnameIs(pItem->pev, "weapon_egon"))
-		return "Tau Cannon";
+		return MAKE_STRING("Tau Cannon");
 	else if(FClassnameIs(pItem->pev, "weapon_displacer"))
-		return "Displacer Gun";
+		return MAKE_STRING("Displacer Gun");
 	else if(FClassnameIs(pItem->pev, "weapon_handgrenade"))
-		return "Frag Grenade";
+		return MAKE_STRING("Frag Grenade");
 	else if(FClassnameIs(pItem->pev, "weapon_satchel"))
-		return "Satchel Charge";
+		return MAKE_STRING("Satchel Charge");
 	else if(FClassnameIs(pItem->pev, "weapon_tripmine"))
-		return "Trip Mine";
+		return MAKE_STRING("Trip Mine");
 	// else if(FClassnameIs(pItem->pev, "weapon_snark"))
-	// 	return "???";
+	// 	return MAKE_STRING("???");
 	// else if(FClassnameIs(pItem->pev, "weapon_hornetgun"))
-	// 	return "???";
+	// 	return MAKE_STRING("???");
 	// else if(FClassnameIs(pItem->pev, "weapon_shockrifle"))
-	// 	return "???";
+	// 	return MAKE_STRING("???");
 	// else if(FClassnameIs(pItem->pev, "weapon_sporelauncher"))
-	// 	return "???";
+	// 	return MAKE_STRING("???");
 	// else if(FClassnameIs(pItem->pev, "weapon_grapple"))
-	// 	return "???";
+	// 	return MAKE_STRING("???");
 	// else if(FClassnameIs(pItem->pev, "weapon_penguin"))
-	// 	return "???";
+	// 	return MAKE_STRING("???");
 	else
-		return "???";
+		return MAKE_STRING("???");
 }
 
 void CBasePlayerItem::DefaultTouch(CBaseEntity* pOther)
@@ -658,7 +658,7 @@ void CBasePlayerItem::DefaultTouch(CBaseEntity* pOther)
 			if (pOccupant && !FClassnameIs(pOccupant->pev, STRING(pev->classname))) // && pOccupant->CanHolster())
 			{
 				ClientPrint(pPlayer->pev, HUD_PRINTCENTER,
-					"Press USE to swap\n%s for %s", GetWeaponName(pOccupant), GetWeaponName(this));
+					"Press USE to swap\n%s for %s", STRING(GetWeaponName(pOccupant)), STRING(GetWeaponName(this)));
 			}
 		} 
 		if (gEvilImpulse101)

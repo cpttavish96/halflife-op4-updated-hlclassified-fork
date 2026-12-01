@@ -95,7 +95,7 @@ public:
 	Vector m_vecTossVelocity;
 	bool m_fThrowGrenade;
 
-	int m_iTargetRanderamt;
+	int m_iTargetRenderamt;
 
 	int m_iFrustration;
 
@@ -116,7 +116,7 @@ TYPEDESCRIPTION CHAssassin::m_SaveData[] =
 		DEFINE_FIELD(CHAssassin, m_vecTossVelocity, FIELD_VECTOR),
 		DEFINE_FIELD(CHAssassin, m_fThrowGrenade, FIELD_BOOLEAN),
 
-		DEFINE_FIELD(CHAssassin, m_iTargetRanderamt, FIELD_INTEGER),
+		DEFINE_FIELD(CHAssassin, m_iTargetRenderamt, FIELD_INTEGER),
 		DEFINE_FIELD(CHAssassin, m_iFrustration, FIELD_INTEGER),
 };
 
@@ -293,7 +293,7 @@ void CHAssassin::Spawn()
 
 	m_HackedGunPos = Vector(0, 24, 48);
 
-	m_iTargetRanderamt = 20;
+	m_iTargetRenderamt = 20;
 	pev->renderamt = 20;
 	pev->rendermode = kRenderTransTexture;
 
@@ -695,23 +695,23 @@ void CHAssassin::RunAI()
 	// always visible if moving
 	// always visible is not on hard
 	if (g_iSkillLevel != SKILL_HARD || m_hEnemy == NULL || pev->deadflag != DEAD_NO || m_Activity == ACT_RUN || m_Activity == ACT_WALK || (pev->flags & FL_ONGROUND) == 0)
-		m_iTargetRanderamt = 255;
+		m_iTargetRenderamt = 255;
 	else
-		m_iTargetRanderamt = 20;
+		m_iTargetRenderamt = 20;
 
-	if (pev->renderamt > m_iTargetRanderamt)
+	if (pev->renderamt > m_iTargetRenderamt)
 	{
 		if (pev->renderamt == 255)
 		{
 			EMIT_SOUND(ENT(pev), CHAN_BODY, "debris/beamstart1.wav", 0.2, ATTN_NORM);
 		}
 
-		pev->renderamt = V_max(pev->renderamt - 50, m_iTargetRanderamt);
+		pev->renderamt = V_max(pev->renderamt - 50, m_iTargetRenderamt);
 		pev->rendermode = kRenderTransTexture;
 	}
-	else if (pev->renderamt < m_iTargetRanderamt)
+	else if (pev->renderamt < m_iTargetRenderamt)
 	{
-		pev->renderamt = V_min(pev->renderamt + 50, m_iTargetRanderamt);
+		pev->renderamt = V_min(pev->renderamt + 50, m_iTargetRenderamt);
 		if (pev->renderamt == 255)
 			pev->rendermode = kRenderNormal;
 	}
