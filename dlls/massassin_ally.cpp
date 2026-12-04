@@ -288,7 +288,7 @@ enum
 	HGRUNT_SENT_THROW,
 	HGRUNT_SENT_CHARGE,
 	HGRUNT_SENT_TAUNT,
-} HGRUNT_ALLY_SENTENCE_TYPES;
+} MASSN_ALLY_SENTENCE_TYPES;
 
 //=========================================================
 // Speak Sentence - say your cued up sentence.
