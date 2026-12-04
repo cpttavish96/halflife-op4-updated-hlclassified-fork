@@ -52,6 +52,10 @@ public:
 	void IdleSound() override;
 	void AttackSound();
 
+	bool Save(CSave& save) override;
+	bool Restore(CRestore& restore) override;
+	static TYPEDESCRIPTION m_SaveData[];
+
 	static const char* pAttackSounds[];
 	static const char* pIdleSounds[];
 	static const char* pAlertSounds[];
@@ -66,6 +70,13 @@ public:
 };
 
 LINK_ENTITY_TO_CLASS(monster_zombie, CZombie);
+
+TYPEDESCRIPTION CZombie::m_SaveData[] =
+{
+	DEFINE_FIELD(CZombie, m_iVoicePitch, FIELD_INTEGER),
+};
+
+IMPLEMENT_SAVERESTORE(CZombie, CBaseMonster);
 
 const char* CZombie::pAttackHitSounds[] =
 	{
@@ -155,7 +166,7 @@ bool CZombie::TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, float 
 
 void CZombie::PainSound()
 {
-	int pitch = m_iVoicePitch - 5 + RANDOM_LONG(0, 9);
+	int pitch = m_iVoicePitch + RANDOM_LONG(0, 9);
 
 	if (RANDOM_LONG(0, 5) < 2)
 		EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, RANDOM_SOUND_ARRAY(pPainSounds), 1.0, ATTN_NORM, 0, pitch);
@@ -163,7 +174,7 @@ void CZombie::PainSound()
 
 void CZombie::AlertSound()
 {
-	int pitch = m_iVoicePitch - 5 + RANDOM_LONG(0, 9);
+	int pitch = m_iVoicePitch + RANDOM_LONG(0, 9);
 
 	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, RANDOM_SOUND_ARRAY(pAlertSounds), 1.0, ATTN_NORM, 0, pitch);
 }

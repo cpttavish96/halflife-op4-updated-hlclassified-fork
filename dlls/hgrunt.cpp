@@ -2536,6 +2536,43 @@ void CHGruntRepel::RepelUse(CBaseEntity* pActivator, CBaseEntity* pCaller, USE_T
 }
 
 //=========================================================
+// NEUTARL HGRUNT
+//=========================================================
+
+// class CHGruntNeutral : public CHGrunt
+// {
+// public:
+// 	bool TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType) override;
+// 	int Classify() override { return CLASS_HUMAN_MILITARY_FRIENDLY; }
+// };
+
+// LINK_ENTITY_TO_CLASS(monster_grunt_neutral, CHGruntNeutral);
+
+// bool CHGruntNeutral::TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType)
+// {
+// 	bool bReturn = CHGrunt::TakeDamage(pevInflictor, pevAttacker, flDamage, bitsDamageType);
+// 	if (!IsAlive() || pev->deadflag == DEAD_DYING)
+// 		return bReturn;
+
+
+// 	Remember(bits_MEMORY_PROVOKED);
+
+
+// 	if (4.0 > gpGlobals->time - m_flLastHitByPlayer)
+// 		++m_iPlayerHits;
+// 	else
+// 		m_iPlayerHits = 0;
+
+// 	m_flLastHitByPlayer = gpGlobals->time;
+
+// 	Remember(bits_COND_NEW_ENEMY);
+
+// 	SENTENCEG_PlayRndSz(ENT(pev), "HG_SHOT", VOL_NORM, ATTN_NORM, 0, m_voicePitch);	
+// 	return bReturn;
+// }
+
+
+//=========================================================
 // DEAD HGRUNT PROP
 //=========================================================
 class CDeadHGrunt : public CBaseMonster

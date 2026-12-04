@@ -52,9 +52,9 @@ extern DLL_GLOBAL int g_iSkillLevel;
 //=========================================================
 // monster-specific DEFINE's
 //=========================================================
-#define GRUNT_MP5_CLIP_SIZE 30 // how many bullets in a clip? - NOTE: 3 round burst sound, so keep as 3 * x!
+#define GRUNT_MP5_CLIP_SIZE 36 // how many bullets in a clip? - NOTE: 3 round burst sound, so keep as 3 * x!
 #define GRUNT_SHOTGUN_CLIP_SIZE 8
-#define GRUNT_SNIPER_CLIP_SIZE 5
+#define GRUNT_SAW_CLIP_SIZE 36
 #define GRUNT_VOL 0.35		 // volume of grunt sounds
 #define GRUNT_ATTN ATTN_NORM // attenutation of grunt sentences
 #define HGRUNT_LIMP_HEALTH 20
@@ -70,7 +70,8 @@ enum HGruntAllyWeaponFlag
 	MP5 = 1 << 0,
 	HandGrenade = 1 << 1,
 	GrenadeLauncher = 1 << 2,
-	SniperRifle = 1 << 3
+	Shotgun = 1 << 3,
+	Saw = 1 << 4
 };
 }
 
@@ -79,7 +80,8 @@ namespace HGruntAllyBodygroup
 enum HGruntAllyBodygroup
 {
 	Head = 1,
-	Weapons = 2
+	Torso = 2,
+	Weapons = 3
 };
 }
 
@@ -88,9 +90,25 @@ namespace HGruntAllyHead
 enum HGruntAllyHead
 {
 	Default = -1,
-	White = 0,
-	Black,
-	ThermalVision
+	GasMask = 0,
+	BeretWhite,
+	OpsMask,
+	BandanaWhite,
+	BandanaBlack,
+	MilitaryPolice,
+	Commander,
+	BeretBlack,
+};
+}
+
+namespace HGruntAllyTorso
+{
+enum HGruntAllyTorso
+{
+	Normal = 0,
+	Saw,
+	Nothing,
+	Shotgun
 };
 }
 
@@ -99,7 +117,8 @@ namespace HGruntAllyWeapon
 enum HGruntAllyWeapon
 {
 	MP5 = 0,
-	SniperRifle,
+	Shotgun,
+	Saw,
 	M4,
 	None
 };
@@ -199,7 +218,7 @@ public:
 
 	void DeclineFollowing() override;
 
-	void ShootSniperRifle();
+	void ShootSaw();
 
 	bool KeyValue(KeyValueData* pkvd) override;
 
@@ -269,13 +288,13 @@ IMPLEMENT_SAVERESTORE(CHGruntAlly, COFSquadTalkMonster);
 
 const char* CHGruntAlly::pGruntSentences[] =
 	{
-		"FG_GREN",	  // grenade scared grunt
-		"FG_ALERT",	  // sees player
-		"FG_MONSTER", // sees monster
-		"FG_COVER",	  // running to cover
-		"FG_THROW",	  // about to throw grenade
-		"FG_CHARGE",  // running out to get the enemy
-		"FG_TAUNT",	  // say rude things
+		"HG_GREN",	  // grenade scared grunt
+		"HG_ALERT",	  // sees player
+		"HG_MONSTER", // sees monster
+		"HG_COVER",	  // running to cover
+		"HG_THROW",	  // about to throw grenade
+		"HG_CHARGE",  // running out to get the enemy
+		"HG_TAUNT",	  // say rude things
 };
 
 enum
@@ -340,15 +359,15 @@ void CHGruntAlly::GibMonster()
 		GetAttachment(0, vecGunPos, vecGunAngles);
 
 		CBaseEntity* pGun;
-		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::SniperRifle))
+		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Shotgun))
 		{
-			pGun = DropItem("weapon_sniperrifle", vecGunPos, vecGunAngles);
+			pGun = DropItem("weapon_shotgun", vecGunPos, vecGunAngles);
 		}
-		else if(FBitSet(pev->weapons, HGruntAllyWeaponFlag::GrenadeLauncher))
+		else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Saw))
 		{
-			pGun = DropItem("weapon_m4", vecGunPos, vecGunAngles);
+			pGun = DropItem("weapon_m249", vecGunPos, vecGunAngles);
 		}
-		else if(FBitSet(pev->weapons, HGruntAllyWeaponFlag::MP5))
+		else
 		{
 			pGun = DropItem("weapon_9mmAR", vecGunPos, vecGunAngles);
 		}
@@ -358,15 +377,15 @@ void CHGruntAlly::GibMonster()
 			pGun->pev->avelocity = Vector(0, RANDOM_FLOAT(200, 400), 0);
 		}
 
-		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::GrenadeLauncher))
-		{
-			pGun = DropItem("ammo_ARgrenades", vecGunPos, vecGunAngles);
-			if (pGun)
-			{
-				pGun->pev->velocity = Vector(RANDOM_FLOAT(-100, 100), RANDOM_FLOAT(-100, 100), RANDOM_FLOAT(200, 300));
-				pGun->pev->avelocity = Vector(0, RANDOM_FLOAT(200, 400), 0);
-			}
-		}
+		// if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::GrenadeLauncher))
+		// {
+		// 	pGun = DropItem("ammo_ARgrenades", vecGunPos, vecGunAngles);
+		// 	if (pGun)
+		// 	{
+		// 		pGun->pev->velocity = Vector(RANDOM_FLOAT(-100, 100), RANDOM_FLOAT(-100, 100), RANDOM_FLOAT(200, 300));
+		// 		pGun->pev->avelocity = Vector(0, RANDOM_FLOAT(200, 400), 0);
+		// 	}
+		// }
 
 		m_iWeaponIdx = HGruntAllyWeapon::None;
 	}
@@ -511,7 +530,7 @@ bool CHGruntAlly::CheckRangeAttack1(float flDot, float flDist)
 	//Only if we have a weapon
 	if ((pev->weapons) != 0)
 	{
-		const auto maxDistance = 1024; // (pev->weapons & HGruntAllyWeaponFlag::None) != 0 ? 640 : 1024;
+		const auto maxDistance = (pev->weapons & HGruntAllyWeaponFlag::Shotgun) != 0 ? 640 : 1024;
 
 		//Friendly fire is allowed
 		if (!HasConditions(bits_COND_ENEMY_OCCLUDED) && flDist <= maxDistance && flDot >= 0.5 /*&& NoFriendlyFire()*/)
@@ -552,7 +571,7 @@ bool CHGruntAlly::CheckRangeAttack1(float flDot, float flDist)
 //=========================================================
 bool CHGruntAlly::CheckRangeAttack2(float flDot, float flDist)
 {
-	if (!FBitSet(pev->weapons, (HGruntAllyWeaponFlag::HandGrenade | HGruntAllyWeaponFlag::GrenadeLauncher)))
+	if (!FBitSet(pev->weapons, (HGruntAllyWeaponFlag::HandGrenade)))
 	{
 		return false;
 	}
@@ -737,7 +756,7 @@ bool CHGruntAlly::TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, fl
 			if (gpGlobals->time - m_flLastHitByPlayer < 4.0 && m_iPlayerHits > 2 && ((m_afMemory & bits_MEMORY_SUSPICIOUS) != 0 || IsFacing(pevAttacker, pev->origin)))
 			{
 				// Alright, now I'm pissed!
-				PlaySentence("FG_MAD", 4, VOL_NORM, ATTN_NORM);
+				PlaySentence("HG_MAD", 4, VOL_NORM, ATTN_NORM);
 
 				Remember(bits_MEMORY_PROVOKED);
 				StopFollowing(true);
@@ -746,7 +765,7 @@ bool CHGruntAlly::TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, fl
 			else
 			{
 				// Hey, be careful with that
-				PlaySentence("FG_SHOT", 4, VOL_NORM, ATTN_NORM);
+				PlaySentence("HG_SHOT", 4, VOL_NORM, ATTN_NORM);
 				Remember(bits_MEMORY_SUSPICIOUS);
 
 				if (4.0 > gpGlobals->time - m_flLastHitByPlayer)
@@ -761,7 +780,7 @@ bool CHGruntAlly::TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, fl
 		}
 		else if (!m_hEnemy->IsPlayer())
 		{
-			PlaySentence("FG_SHOT", 4, VOL_NORM, ATTN_NORM);
+			PlaySentence("HG_SHOT", 4, VOL_NORM, ATTN_NORM);
 		}
 	}
 
@@ -825,15 +844,15 @@ void CHGruntAlly::IdleSound()
 			switch (RANDOM_LONG(0, 2))
 			{
 			case 0: // check in
-				SENTENCEG_PlayRndSz(ENT(pev), "FG_CHECK", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				SENTENCEG_PlayRndSz(ENT(pev), "HG_CHECK", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
 				g_fGruntAllyQuestion = 1;
 				break;
 			case 1: // question
-				SENTENCEG_PlayRndSz(ENT(pev), "FG_QUEST", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				SENTENCEG_PlayRndSz(ENT(pev), "HG_QUEST", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
 				g_fGruntAllyQuestion = 2;
 				break;
 			case 2: // statement
-				SENTENCEG_PlayRndSz(ENT(pev), "FG_IDLE", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				SENTENCEG_PlayRndSz(ENT(pev), "HG_IDLE", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
 				break;
 			}
 		}
@@ -842,10 +861,10 @@ void CHGruntAlly::IdleSound()
 			switch (g_fGruntAllyQuestion)
 			{
 			case 1: // check in
-				SENTENCEG_PlayRndSz(ENT(pev), "FG_CLEAR", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				SENTENCEG_PlayRndSz(ENT(pev), "HG_CLEAR", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
 				break;
 			case 2: // question
-				SENTENCEG_PlayRndSz(ENT(pev), "FG_ANSWER", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				SENTENCEG_PlayRndSz(ENT(pev), "HG_ANSWER", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
 				break;
 			}
 			g_fGruntAllyQuestion = 0;
@@ -873,7 +892,6 @@ void CHGruntAlly::CheckAmmo()
 int CHGruntAlly::Classify()
 {
 	return CLASS_HUMAN_MILITARY_FRIENDLY;
-	// return CLASS_HUMAN_MILITARY;
 }
 
 //=========================================================
@@ -931,7 +949,7 @@ void CHGruntAlly::Shoot()
 
 	Vector vecShellVelocity = gpGlobals->v_right * RANDOM_FLOAT(40, 90) + gpGlobals->v_up * RANDOM_FLOAT(75, 200) + gpGlobals->v_forward * RANDOM_FLOAT(-40, 40);
 	EjectBrass(vecShootOrigin - vecShootDir * 24, vecShellVelocity, pev->angles.y, m_iBrassShell, TE_BOUNCE_SHELL);
-	FireBullets(3, vecShootOrigin, vecShootDir, VECTOR_CONE_10DEGREES, 2048, BULLET_MONSTER_MP5); // shoot +-5 degrees
+	FireBullets(1, vecShootOrigin, vecShootDir, VECTOR_CONE_10DEGREES, 2048, BULLET_MONSTER_MP5); // shoot +-5 degrees
 
 	pev->effects |= EF_MUZZLEFLASH;
 
@@ -939,21 +957,6 @@ void CHGruntAlly::Shoot()
 
 	Vector angDir = UTIL_VecToAngles(vecShootDir);
 	SetBlending(0, angDir.x);
-	
-	if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::MP5))
-	{
-		if (RANDOM_LONG(0, 1))
-			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks1.wav", 1, ATTN_NORM);
-		else
-			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks2.wav", 1, ATTN_NORM);
-	}
-	else
-	{
-		if (RANDOM_LONG(0, 1))
-			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/m41.wav", 1, ATTN_NORM);
-		else
-			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/m42.wav", 1, ATTN_NORM);
-	}
 }
 
 //=========================================================
@@ -1005,32 +1008,32 @@ void CHGruntAlly::HandleAnimEvent(MonsterEvent_t* pEvent)
 		SetBodygroup(HGruntAllyBodygroup::Weapons, HGruntAllyWeapon::None);
 
 		// now spawn a gun.
-		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::SniperRifle))
+		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Shotgun))
 		{
-			DropItem("weapon_sniperrifle", vecGunPos, vecGunAngles);
+			DropItem("weapon_shotgun", vecGunPos, vecGunAngles);
 		}
-		else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::GrenadeLauncher))
+		else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Saw))
 		{
-			DropItem("weapon_m4", vecGunPos, vecGunAngles);
-			DropItem("ammo_ARgrenades", vecGunPos, vecGunAngles);
+			DropItem("weapon_m249", vecGunPos, vecGunAngles);
 		}
-		else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::MP5))
+		else
 		{
 			DropItem("weapon_9mmAR", vecGunPos, vecGunAngles);
 		}
-		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::HandGrenade))
-		{
-			DropItem("weapon_handgrenade", vecGunPos, vecGunAngles);
-		}
+
+		// if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::GrenadeLauncher))
+		// {
+		// 	DropItem("ammo_ARgrenades", BodyTarget(pev->origin), vecGunAngles);
+		// }
 
 		m_iWeaponIdx = HGruntAllyWeapon::None;
 	}
 	break;
 
 	case HGRUNT_AE_RELOAD:
-		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::SniperRifle))
+		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Saw))
 		{
-			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/sniper_reload_first_seq.wav", 1, ATTN_NORM);
+			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/saw_reload.wav", 1, ATTN_NORM);
 		}
 		else
 			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "hgrunt/gr_reload1.wav", 1, ATTN_NORM);
@@ -1072,13 +1075,29 @@ void CHGruntAlly::HandleAnimEvent(MonsterEvent_t* pEvent)
 
 	case HGRUNT_AE_BURST1:
 	{
-		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::SniperRifle))
+		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::MP5))
 		{
-			ShootSniperRifle();
+			Shoot();
+
+			// the first round of the three round burst plays the sound and puts a sound in the world sound list.
+			if (RANDOM_LONG(0, 1))
+			{
+				EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks1.wav", 1, ATTN_NORM);
+			}
+			else
+			{
+				EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks2.wav", 1, ATTN_NORM);
+			}
+		}
+		else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Saw))
+		{
+			ShootSaw();
 		}
 		else
 		{
-			Shoot();
+			Shotgun();
+
+			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/sbarrel1.wav", 1, ATTN_NORM);
 		}
 
 		CSoundEnt::InsertSound(bits_SOUND_COMBAT, pev->origin, 384, 0.3);
@@ -1087,9 +1106,13 @@ void CHGruntAlly::HandleAnimEvent(MonsterEvent_t* pEvent)
 
 	case HGRUNT_AE_BURST2:
 	case HGRUNT_AE_BURST3:
-		if (!FBitSet(pev->weapons, HGruntAllyWeaponFlag::SniperRifle))
+		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::MP5))
 		{
 			Shoot();
+		}
+		else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Saw))
+		{
+			ShootSaw();
 		}
 		break;
 
@@ -1112,7 +1135,7 @@ void CHGruntAlly::HandleAnimEvent(MonsterEvent_t* pEvent)
 	{
 		if (FOkToSpeak())
 		{
-			SENTENCEG_PlayRndSz(ENT(pev), "FG_ALERT", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+			SENTENCEG_PlayRndSz(ENT(pev), "HG_ALERT", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 			JustSpoke();
 		}
 	}
@@ -1130,7 +1153,7 @@ void CHGruntAlly::Spawn()
 {
 	Precache();
 
-	SET_MODEL(ENT(pev), "models/massn.mdl");
+	SET_MODEL(ENT(pev), "models/hgrunt_opfor.mdl");
 	UTIL_SetSize(pev, VEC_HUMAN_HULL_MIN, VEC_HUMAN_HULL_MAX);
 
 	pev->solid = SOLID_SLIDEBOX;
@@ -1153,21 +1176,24 @@ void CHGruntAlly::Spawn()
 
 	//Note: this code has been rewritten to use SetBodygroup since it relies on hardcoded offsets in the original
 	pev->body = 0;
+	m_iGruntTorso = HGruntAllyTorso::Normal;
 
 	if ((pev->weapons & HGruntAllyWeaponFlag::MP5) != 0)
 	{
 		m_iWeaponIdx = HGruntAllyWeapon::MP5;
 		m_cClipSize = GRUNT_MP5_CLIP_SIZE;
 	}
-	else if ((pev->weapons & HGruntAllyWeaponFlag::GrenadeLauncher) != 0)
+	else if ((pev->weapons & HGruntAllyWeaponFlag::Shotgun) != 0)
 	{
-		m_iWeaponIdx = HGruntAllyWeapon::M4;
-		m_cClipSize = GRUNT_MP5_CLIP_SIZE;
+		m_cClipSize = GRUNT_SHOTGUN_CLIP_SIZE;
+		m_iWeaponIdx = HGruntAllyWeapon::Shotgun;
+		m_iGruntTorso = HGruntAllyTorso::Shotgun;
 	}
-	else if ((pev->weapons & HGruntAllyWeaponFlag::SniperRifle) != 0)
+	else if ((pev->weapons & HGruntAllyWeaponFlag::Saw) != 0)
 	{
-		m_cClipSize = GRUNT_SNIPER_CLIP_SIZE;
-		m_iWeaponIdx = HGruntAllyWeapon::SniperRifle;
+		m_iWeaponIdx = HGruntAllyWeapon::Saw;
+		m_cClipSize = GRUNT_SAW_CLIP_SIZE;
+		m_iGruntTorso = HGruntAllyTorso::Saw;
 	}
 	else
 	{
@@ -1179,28 +1205,37 @@ void CHGruntAlly::Spawn()
 
 	if (m_iGruntHead == HGruntAllyHead::Default)
 	{
-		switch (RANDOM_LONG(0, 2))
+		if ((pev->spawnflags & SF_SQUADMONSTER_LEADER) != 0)
 		{
-			case 0:
-				m_iGruntHead = HGruntAllyHead::White;
-				break;
-			case 1:
-				m_iGruntHead = HGruntAllyHead::Black;
-				break;
-			case 2:
-				m_iGruntHead = HGruntAllyHead::ThermalVision;
-				break;
+			m_iGruntHead = HGruntAllyHead::BeretWhite;
+		}
+		else if (m_iWeaponIdx == HGruntAllyWeapon::Shotgun)
+		{
+			m_iGruntHead = HGruntAllyHead::OpsMask;
+		}
+		else if (m_iWeaponIdx == HGruntAllyWeapon::Saw)
+		{
+			m_iGruntHead = RANDOM_LONG(0, 1) + HGruntAllyHead::BandanaWhite;
+		}
+		else if (m_iWeaponIdx == HGruntAllyWeapon::None)
+		{
+			m_iGruntHead = HGruntAllyHead::MilitaryPolice;
+		}
+		else
+		{
+			m_iGruntHead = HGruntAllyHead::GasMask;
 		}
 	}
 
 	SetBodygroup(HGruntAllyBodygroup::Head, m_iGruntHead);
+	SetBodygroup(HGruntAllyBodygroup::Torso, m_iGruntTorso);
 	SetBodygroup(HGruntAllyBodygroup::Weapons, m_iWeaponIdx);
 
 	//TODO: probably also needs this for head HGruntAllyHead::BeretBlack
-	if (m_iGruntHead == HGruntAllyHead::Black)
+	if (m_iGruntHead == HGruntAllyHead::OpsMask || m_iGruntHead == HGruntAllyHead::BandanaBlack)
 		m_voicePitch = 90;
 
-	// pev->skin = 0;
+	pev->skin = 0;
 
 	m_iSawShell = PRECACHE_MODEL("models/saw_shell.mdl");
 	m_iSawLink = PRECACHE_MODEL("models/saw_link.mdl");
@@ -1219,16 +1254,12 @@ void CHGruntAlly::Spawn()
 //=========================================================
 void CHGruntAlly::Precache()
 {
-	PRECACHE_MODEL("models/massn.mdl");
+	PRECACHE_MODEL("models/hgrunt_opfor.mdl");
 
 	TalkInit();
 
 	PRECACHE_SOUND("weapons/hks1.wav");
 	PRECACHE_SOUND("weapons/hks2.wav");
-	PRECACHE_SOUND("weapons/hks3.wav");
-	PRECACHE_SOUND("weapons/m41.wav");
-	PRECACHE_SOUND("weapons/m42.wav");
-	PRECACHE_SOUND("weapons/m43.wav");
 
 	PRECACHE_SOUND("fgrunt/death1.wav");
 	PRECACHE_SOUND("fgrunt/death2.wav");
@@ -1246,8 +1277,10 @@ void CHGruntAlly::Precache()
 
 	PRECACHE_SOUND("hgrunt/gr_reload1.wav");
 
-	PRECACHE_SOUND("weapons/sniper_fire");
-	PRECACHE_SOUND("weapons/sniper_reload_first_seq");
+	PRECACHE_SOUND("weapons/saw_fire1.wav");
+	PRECACHE_SOUND("weapons/saw_fire2.wav");
+	PRECACHE_SOUND("weapons/saw_fire3.wav");
+	PRECACHE_SOUND("weapons/saw_reload.wav");
 
 	PRECACHE_SOUND("weapons/glauncher.wav");
 
@@ -1357,7 +1390,7 @@ void CHGruntAlly::PainSound()
 			// pain sentences are rare
 			if (FOkToSpeak())
 			{
-				SENTENCEG_PlayRndSz(ENT(pev), "FG_PAIN", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, PITCH_NORM);
+				SENTENCEG_PlayRndSz(ENT(pev), "HG_PAIN", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, PITCH_NORM);
 				JustSpoke();
 				return;
 			}
@@ -2102,20 +2135,7 @@ void CHGruntAlly::SetActivity(Activity NewActivity)
 	{
 	case ACT_RANGE_ATTACK1:
 		// grunt is either shooting standing or shooting crouched
-		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::SniperRifle))
-		{
-			if (m_fStanding)
-			{
-				// get aimable sequence
-				iSequence = LookupSequence("standing_shotgun");
-			}
-			else
-			{
-				// get crouching shoot
-				iSequence = LookupSequence("crouching_shotgun");
-			}
-		}
-		else
+		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::MP5))
 		{
 			if (m_fStanding)
 			{
@@ -2126,6 +2146,32 @@ void CHGruntAlly::SetActivity(Activity NewActivity)
 			{
 				// get crouching shoot
 				iSequence = LookupSequence("crouching_mp5");
+			}
+		}
+		else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Saw))
+		{
+			if (m_fStanding)
+			{
+				// get aimable sequence
+				iSequence = LookupSequence("standing_saw");
+			}
+			else
+			{
+				// get crouching shoot
+				iSequence = LookupSequence("crouching_saw");
+			}
+		}
+		else
+		{
+			if (m_fStanding)
+			{
+				// get aimable sequence
+				iSequence = LookupSequence("standing_shotgun");
+			}
+			else
+			{
+				// get crouching shoot
+				iSequence = LookupSequence("crouching_shotgun");
 			}
 		}
 		break;
@@ -2248,7 +2294,7 @@ Schedule_t* CHGruntAlly::GetSchedule()
 
 				if (FOkToSpeak())
 				{
-					SENTENCEG_PlayRndSz(ENT(pev), "FG_GREN", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					SENTENCEG_PlayRndSz(ENT(pev), "HG_GREN", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 					JustSpoke();
 				}
 				return GetScheduleOfType(SCHED_TAKE_COVER_FROM_BEST_SOUND);
@@ -2270,7 +2316,7 @@ Schedule_t* CHGruntAlly::GetSchedule()
 		{
 			if (FOkToSpeak())
 			{
-				PlaySentence("FG_KILL", 4, VOL_NORM, ATTN_NORM);
+				PlaySentence("HG_KILL", 4, VOL_NORM, ATTN_NORM);
 			}
 
 			// call base class, all code to handle dead enemies is centralized there.
@@ -2315,14 +2361,13 @@ Schedule_t* CHGruntAlly::GetSchedule()
 					{
 						if ((m_hEnemy != NULL) && m_hEnemy->IsPlayer())
 							// player
-							SENTENCEG_PlayRndSz(ENT(pev), "FG_ALERT", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+							SENTENCEG_PlayRndSz(ENT(pev), "HG_ALERT", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 						else if ((m_hEnemy != NULL) &&
 								 (m_hEnemy->Classify() != CLASS_PLAYER_ALLY) &&
 								 (m_hEnemy->Classify() != CLASS_HUMAN_PASSIVE) &&
-								 (m_hEnemy->Classify() != CLASS_HUMAN_MILITARY_FRIENDLY) &&
 								 (m_hEnemy->Classify() != CLASS_MACHINE))
 							// monster
-							SENTENCEG_PlayRndSz(ENT(pev), "FG_MONST", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+							SENTENCEG_PlayRndSz(ENT(pev), "HG_MONST", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 
 						JustSpoke();
 					}
@@ -2368,7 +2413,7 @@ Schedule_t* CHGruntAlly::GetSchedule()
 				//!!!KELLY - this grunt was hit and is going to run to cover.
 				if (FOkToSpeak()) // && RANDOM_LONG(0,1))
 				{
-					//SENTENCEG_PlayRndSz( ENT(pev), "FG_COVER", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					//SENTENCEG_PlayRndSz( ENT(pev), "HG_COVER", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 					m_iSentence = HGRUNT_SENT_COVER;
 					//JustSpoke();
 				}
@@ -2386,11 +2431,11 @@ Schedule_t* CHGruntAlly::GetSchedule()
 		}
 		// can grenade launch
 
-		else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::GrenadeLauncher) && HasConditions(bits_COND_CAN_RANGE_ATTACK2) && OccupySlot(bits_SLOTS_HGRUNT_GRENADE))
-		{
-			// shoot a grenade if you can
-			return GetScheduleOfType(SCHED_RANGE_ATTACK2);
-		}
+		// else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::GrenadeLauncher) && HasConditions(bits_COND_CAN_RANGE_ATTACK2) && OccupySlot(bits_SLOTS_HGRUNT_GRENADE))
+		// {
+		// 	// shoot a grenade if you can
+		// 	return GetScheduleOfType(SCHED_RANGE_ATTACK2);
+		// }
 		// can shoot
 		else if (HasConditions(bits_COND_CAN_RANGE_ATTACK1))
 		{
@@ -2430,7 +2475,7 @@ Schedule_t* CHGruntAlly::GetSchedule()
 				//!!!KELLY - this grunt is about to throw or fire a grenade at the player. Great place for "fire in the hole"  "frag out" etc
 				if (FOkToSpeak())
 				{
-					SENTENCEG_PlayRndSz(ENT(pev), "FG_THROW", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					SENTENCEG_PlayRndSz(ENT(pev), "HG_THROW", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 					JustSpoke();
 				}
 				return GetScheduleOfType(SCHED_RANGE_ATTACK2);
@@ -2441,7 +2486,7 @@ Schedule_t* CHGruntAlly::GetSchedule()
 				// charge the enemy's position.
 				if (FOkToSpeak()) // && RANDOM_LONG(0,1))
 				{
-					//SENTENCEG_PlayRndSz( ENT(pev), "FG_CHARGE", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					//SENTENCEG_PlayRndSz( ENT(pev), "HG_CHARGE", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 					m_iSentence = HGRUNT_SENT_CHARGE;
 					//JustSpoke();
 				}
@@ -2455,7 +2500,7 @@ Schedule_t* CHGruntAlly::GetSchedule()
 				// grunt's covered position. Good place for a taunt, I guess?
 				if (FOkToSpeak() && RANDOM_LONG(0, 1))
 				{
-					SENTENCEG_PlayRndSz(ENT(pev), "FG_TAUNT", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					SENTENCEG_PlayRndSz(ENT(pev), "HG_TAUNT", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 					JustSpoke();
 				}
 				return GetScheduleOfType(SCHED_STANDOFF);
@@ -2558,7 +2603,7 @@ Schedule_t* CHGruntAlly::GetScheduleOfType(int Type)
 			{
 				if (FOkToSpeak())
 				{
-					SENTENCEG_PlayRndSz(ENT(pev), "FG_THROW", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					SENTENCEG_PlayRndSz(ENT(pev), "HG_THROW", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 					JustSpoke();
 				}
 				return slGruntAllyTossGrenadeCover;
@@ -2607,6 +2652,13 @@ Schedule_t* CHGruntAlly::GetScheduleOfType(int Type)
 	break;
 	case SCHED_RANGE_ATTACK1:
 	{
+		//Always stand when using Saw
+		if ((pev->weapons & HGruntAllyWeaponFlag::Saw) != 0)
+		{
+			m_fStanding = true;
+			return &slGruntAllyRangeAttack1B[0];
+		}
+
 		// randomly stand or crouch
 		if (RANDOM_LONG(0, 9) == 0)
 			m_fStanding = RANDOM_LONG(0, 1);
@@ -2732,16 +2784,16 @@ void CHGruntAlly::TalkInit()
 {
 	COFSquadTalkMonster::TalkInit();
 
-	m_szGrp[TLK_ANSWER] = "FG_ANSWER";
-	m_szGrp[TLK_QUESTION] = "FG_QUESTION";
-	m_szGrp[TLK_IDLE] = "FG_IDLE";
-	m_szGrp[TLK_STARE] = "FG_STARE";
-	m_szGrp[TLK_USE] = "FG_OK";
-	m_szGrp[TLK_UNUSE] = "FG_WAIT";
-	m_szGrp[TLK_STOP] = "FG_STOP";
+	m_szGrp[TLK_ANSWER] = "HG_ANSWER";
+	m_szGrp[TLK_QUESTION] = "HG_QUESTION";
+	m_szGrp[TLK_IDLE] = "HG_IDLE";
+	m_szGrp[TLK_STARE] = "HG_STARE";
+	m_szGrp[TLK_USE] = "HG_OK";
+	m_szGrp[TLK_UNUSE] = "HG_WAIT";
+	m_szGrp[TLK_STOP] = "HG_STOP";
 
-	m_szGrp[TLK_NOSHOOT] = "FG_SCARED";
-	m_szGrp[TLK_HELLO] = "FG_HELLO";
+	m_szGrp[TLK_NOSHOOT] = "HG_SCARED";
+	m_szGrp[TLK_HELLO] = "HG_HELLO";
 
 	m_szGrp[TLK_PLHURT1] = "!FG_CUREA";
 	m_szGrp[TLK_PLHURT2] = "!FG_CUREB";
@@ -2749,12 +2801,12 @@ void CHGruntAlly::TalkInit()
 
 	m_szGrp[TLK_PHELLO] = NULL;			  //"BA_PHELLO";		// UNDONE
 	m_szGrp[TLK_PIDLE] = NULL;			  //"BA_PIDLE";			// UNDONE
-	m_szGrp[TLK_PQUESTION] = "FG_PQUEST"; // UNDONE
+	m_szGrp[TLK_PQUESTION] = "HG_PQUEST"; // UNDONE
 
-	m_szGrp[TLK_SMELL] = "FG_SMELL";
+	m_szGrp[TLK_SMELL] = "HG_SMELL";
 
-	m_szGrp[TLK_WOUND] = "FG_WOUND";
-	m_szGrp[TLK_MORTAL] = "FG_MORTAL";
+	m_szGrp[TLK_WOUND] = "HG_WOUND";
+	m_szGrp[TLK_MORTAL] = "HG_MORTAL";
 
 	// get voice for head - just one barney voice for now
 	m_voicePitch = 100;
@@ -2764,16 +2816,16 @@ void CHGruntAlly::AlertSound()
 {
 	if (m_hEnemy && FOkToSpeak())
 	{
-		PlaySentence("FG_ATTACK", RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_NORM);
+		PlaySentence("HG_ATTACK", RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_NORM);
 	}
 }
 
 void CHGruntAlly::DeclineFollowing()
 {
-	PlaySentence("FG_POK", 2, VOL_NORM, ATTN_NORM);
+	PlaySentence("HG_POK", 2, VOL_NORM, ATTN_NORM);
 }
 
-void CHGruntAlly::ShootSniperRifle()
+void CHGruntAlly::ShootSaw()
 {
 	if (m_hEnemy == NULL)
 	{
@@ -2784,12 +2836,38 @@ void CHGruntAlly::ShootSniperRifle()
 	Vector vecShootDir = ShootAtEnemy(vecShootOrigin);
 
 	UTIL_MakeVectors(pev->angles);
-	
-	Vector vecShellVelocity = gpGlobals->v_right * RANDOM_FLOAT(40, 90) + gpGlobals->v_up * RANDOM_FLOAT(75, 200) + gpGlobals->v_forward * RANDOM_FLOAT(-40, 40);
-	EjectBrass(vecShootOrigin - vecShootDir * 24, vecShellVelocity, pev->angles.y, m_iBrassShell, TE_BOUNCE_SHELL);
+
+	switch (RANDOM_LONG(0, 1))
+	{
+	case 0:
+	{
+		auto vecShellVelocity = gpGlobals->v_right * RANDOM_FLOAT(75, 200) + gpGlobals->v_up * RANDOM_FLOAT(150, 200) + gpGlobals->v_forward * 25.0;
+		EjectBrass(vecShootOrigin - vecShootDir * 6, vecShellVelocity, pev->angles.y, m_iSawLink, TE_BOUNCE_SHELL);
+		break;
+	}
+
+	case 1:
+	{
+		auto vecShellVelocity = gpGlobals->v_right * RANDOM_FLOAT(100, 250) + gpGlobals->v_up * RANDOM_FLOAT(100, 150) + gpGlobals->v_forward * 25.0;
+		EjectBrass(vecShootOrigin - vecShootDir * 6, vecShellVelocity, pev->angles.y, m_iSawShell, TE_BOUNCE_SHELL);
+		break;
+	}
+	}
+
 	FireBullets(1, vecShootOrigin, vecShootDir, VECTOR_CONE_5DEGREES, 8192, BULLET_PLAYER_556, 2); // shoot +-5 degrees
 
-	EMIT_SOUND_DYN(edict(), CHAN_WEAPON, "weapons/sniper_fire.wav", VOL_NORM, ATTN_NORM, 0, RANDOM_LONG(0, 15) + 94);
+	switch (RANDOM_LONG(0, 2))
+	{
+	case 0:
+		EMIT_SOUND_DYN(edict(), CHAN_WEAPON, "weapons/saw_fire1.wav", VOL_NORM, ATTN_NORM, 0, RANDOM_LONG(0, 15) + 94);
+		break;
+	case 1:
+		EMIT_SOUND_DYN(edict(), CHAN_WEAPON, "weapons/saw_fire2.wav", VOL_NORM, ATTN_NORM, 0, RANDOM_LONG(0, 15) + 94);
+		break;
+	case 2:
+		EMIT_SOUND_DYN(edict(), CHAN_WEAPON, "weapons/saw_fire3.wav", VOL_NORM, ATTN_NORM, 0, RANDOM_LONG(0, 15) + 94);
+		break;
+	}
 
 	pev->effects |= EF_MUZZLEFLASH;
 
@@ -2993,8 +3071,8 @@ LINK_ENTITY_TO_CLASS(monster_human_grunt_ally_dead, CDeadHGruntAlly);
 //=========================================================
 void CDeadHGruntAlly::Spawn()
 {
-	PRECACHE_MODEL("models/massn.mdl");
-	SET_MODEL(ENT(pev), "models/massn.mdl");
+	PRECACHE_MODEL("models/hgrunt_opfor.mdl");
+	SET_MODEL(ENT(pev), "models/hgrunt_opfor.mdl");
 
 	pev->effects = 0;
 	pev->yaw_speed = 8;
@@ -3013,18 +3091,22 @@ void CDeadHGruntAlly::Spawn()
 
 	if ((pev->weapons & HGruntAllyWeaponFlag::MP5) != 0)
 	{
+		SetBodygroup(HGruntAllyBodygroup::Torso, HGruntAllyTorso::Normal);
 		SetBodygroup(HGruntAllyBodygroup::Weapons, HGruntAllyWeapon::MP5);
 	}
-	else if ((pev->weapons & HGruntAllyWeaponFlag::SniperRifle) != 0)
+	else if ((pev->weapons & HGruntAllyWeaponFlag::Shotgun) != 0)
 	{
-		SetBodygroup(HGruntAllyBodygroup::Weapons, HGruntAllyWeapon::SniperRifle);
+		SetBodygroup(HGruntAllyBodygroup::Torso, HGruntAllyTorso::Shotgun);
+		SetBodygroup(HGruntAllyBodygroup::Weapons, HGruntAllyWeapon::Shotgun);
 	}
-	else if ((pev->weapons & HGruntAllyWeaponFlag::GrenadeLauncher) != 0)
+	else if ((pev->weapons & HGruntAllyWeaponFlag::Saw) != 0)
 	{
-		SetBodygroup(HGruntAllyBodygroup::Weapons, HGruntAllyWeapon::M4);
+		SetBodygroup(HGruntAllyBodygroup::Torso, HGruntAllyTorso::Saw);
+		SetBodygroup(HGruntAllyBodygroup::Weapons, HGruntAllyWeapon::Saw);
 	}
 	else
 	{
+		SetBodygroup(HGruntAllyBodygroup::Torso, HGruntAllyTorso::Normal);
 		SetBodygroup(HGruntAllyBodygroup::Weapons, HGruntAllyWeapon::None);
 	}
 

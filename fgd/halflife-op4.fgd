@@ -2079,6 +2079,7 @@
 ]
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/gman.mdl") = monster_gman : "G-Man" []
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/hgrunt.mdl") = monster_grunt_repel : "Human Grunt (Repel)" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/hgrunt.mdl") = monster_grunt_neutral : "Human Grunt (Neutral/PASSIVE)" []
 @PointClass base(Weapon, Targetx, RenderFields, Sequence) studio("models/w_grenade.mdl") = monster_handgrenade : "Live Handgrenade" []
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio("models/headcrab.mdl") = monster_headcrab : "Head Crab" []
 @PointClass base(Targetname,Appearflags,RenderFields, Angles, Sequence) size(-16 -16 0, 16 16 72) = monster_hevsuit_dead : "Dead HEV Suit" 
@@ -3098,7 +3099,119 @@
   ]
 ]
 
-@PointClass base(Monster, Sequence, TalkMonster) studio("models/massn.mdl") = monster_human_grunt_ally : "Male Assassin Ally" 
+@PointClass base(Monster, Sequence, TalkMonster) studio("models/hgrunt_opfor.mdl") = monster_human_grunt_ally : "Human Grunt Ally (camo)" 
+[
+    netname(string) : "Squad Name"
+    
+    spawnflags(Flags) =
+    [
+        32 : "SquadLeader" : 0
+    ]
+
+    weapons(Choices) : "Weapons" : 3 =
+    [
+        0 : "None"
+        1 : "9mmAR"
+        3 : "9mmAR + HG"
+        5 : "9mmAR + GL"
+        8 : "Shotgun"
+        10 : "Shotgun + HG"
+        16 : "Saw"
+    ]
+
+    head(Choices) : "Heads" : -1 =
+    [
+        -1 : "Default"
+         0 : "Gas Mask"
+         1 : "Beret"
+         2 : "Ops Mask"
+         3 : "Bandana White"
+         4 : "Bandana Black"
+         5 : "MP"
+         6 : "Major"
+         7 : "Beret (Black)"
+    ]
+]
+
+
+@PointClass base(Targetname,Appearflags,RenderFields, Sequence) studio("models/hgrunt_opfor.mdl") = monster_human_grunt_ally_dead : "Dead Human Grunt Ally" 
+[
+      pose(Choices) : "Pose" : 0 =
+	[
+		0 : "On stomach"
+		1 : "On side"
+		2 : "Seated"
+		3 : "Dead On Back"
+		4 : "Dead On Stomach"
+		5 : "Head Crabbed"
+		6 : "Dead Canyon"
+	]
+
+	weapons(Choices) : "Weapons" : 1 =
+	[
+		0 : "None"
+		1 : "9mmAR"
+		8 : "Shotgun"
+		16 : "Saw"
+	]
+
+	head(Choices) : "Heads" : 0 =
+	[
+		0 : "Gas Mask"
+		1 : "Beret"
+		2 : "Ops Mask"
+		3 : "Bandana White"
+		4 : "Bandana Black"
+		5 : "MP"
+		6 : "Major"
+		7 : "Beret (Black)"
+	]
+]
+
+
+@PointClass base(Monster, Sequence) studio("models/hgrunt_medic.mdl") = monster_human_medic_ally : "Medic" 
+[
+    netname(string) : "Squad Name"
+    
+    spawnflags(Flags) =
+    [
+        32 : "SquadLeader" : 0
+    ]
+
+    head(Choices) : "Heads" : -1 =
+    [
+       -1 : "Random"
+        0 : "White"
+        1 : "Black"
+    ]
+
+    weapons(Choices) : "Weapons" : 2 =
+    [
+	  0 : "None"
+        1 : "Desert Eagle"
+        2 : "9mm Handgun"
+        4 : "Hypodermic Needle"
+    ]
+]
+
+
+@PointClass base(Monster, Sequence) studio("models/hgrunt_torch.mdl") = monster_human_torch_ally : "Torch" 
+[
+  netname(string) : "Squad Name"
+  spawnflags(Flags) =
+  [
+    32 : "SquadLeader" : 0
+  ]
+  weapons(Choices) : "Weapons" : 1 =
+  [
+    1 : "Desert Eagle"
+    2 : "Blow Torch"
+	5 : "Desert Eagle + HG"
+	6 : "Blow Torch + HG"
+  ]
+]
+
+@PointClass base(Monster, Sequence, TalkMonster) studio("models/massn.mdl") = monster_massassin_ally : "Male Assassin Ally" 
 [
     netname(string) : "Squad Name"
 
@@ -3126,7 +3239,7 @@
 ]
 
 
-@PointClass base(Targetname,Appearflags,RenderFields, Sequence) studio("models/massn.mdl") = monster_human_grunt_ally_dead : "Dead Male Assassin Ally" 
+@PointClass base(Targetname,Appearflags,RenderFields, Sequence) studio("models/massn.mdl") = monster_massassin_ally_dead : "Dead Male Assassin Ally" 
 [
   pose(Choices) : "Pose" : 0 =
 	[
