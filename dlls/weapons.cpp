@@ -591,8 +591,8 @@ string_t CBasePlayerItem::GetWeaponName(CBasePlayerItem* pItem)
 		return MAKE_STRING("Combat Knife");
 	else if(FClassnameIs(pItem->pev, "weapon_pipewrench"))
 		return MAKE_STRING("Pipe Wrench");
-	else if(FClassnameIs(pItem->pev, "weapon_9mmhandgun"))
-		return MAKE_STRING("Silenced Glock");
+	else if(FClassnameIs(pItem->pev, "weapon_9mmhandgun")) // || FClassnameIs(pItem->pev, "weapon_9mmhandgun_unsilenced"))
+		return MAKE_STRING("Glock 17c");
 	else if(FClassnameIs(pItem->pev, "weapon_357"))
 		return MAKE_STRING(".357 Magnum");
 	else if(FClassnameIs(pItem->pev, "weapon_eagle"))
@@ -759,6 +759,10 @@ void CBasePlayerItem::PlayPickupSound(CBasePlayer* pPlayer)
 
 void CBasePlayerItem::EjectToWorld(const Vector& origin, const Vector& velocity)
 {
+	pev->renderamt = 255;
+	pev->rendermode = kRenderNormal;
+	pev->renderfx = kRenderFxNone;
+
 	m_pPlayer = nullptr;
 	pev->owner = nullptr;
 	pev->aiment = nullptr;
