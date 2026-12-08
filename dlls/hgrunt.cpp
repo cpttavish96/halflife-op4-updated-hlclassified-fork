@@ -2642,10 +2642,10 @@ void CDeadHGrunt::Spawn()
 		SetBodygroup(GUN_GROUP, GUN_SAW);
 		SetBodygroup(TORSO_GROUP, TORSO_HEAVY);
 	}
-	else if (FBitSet(pev->weapons, HGRUNT_SAW))
+	else if (FBitSet(pev->weapons, HGRUNT_GRENADELAUNCHER))
 	{
 		SetBodygroup(GUN_GROUP, GUN_M4);
-		SetBodygroup(TORSO_GROUP, TORSO_GRUNT);
+		SetBodygroup(TORSO_GROUP, TORSO_HEAVY);
 	}
 	else
 	{

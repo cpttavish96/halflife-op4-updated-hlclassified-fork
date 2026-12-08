@@ -668,7 +668,7 @@ void CCleansuitScientist::Spawn()
 		pev->skin = 1;
 
 	MonsterInit();
-	SetUse(&CCleansuitScientist::FollowerUse);
+	SetUse(nullptr);
 }
 
 //=========================================================

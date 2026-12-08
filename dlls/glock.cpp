@@ -584,3 +584,22 @@ class CGlockAmmo : public CBasePlayerAmmo
 };
 LINK_ENTITY_TO_CLASS(ammo_glockclip, CGlockAmmo);
 LINK_ENTITY_TO_CLASS(ammo_9mmclip, CGlockAmmo);
+
+class CGlockUnsil : public CGlock
+{
+	void Spawn() override;
+};
+
+LINK_ENTITY_TO_CLASS(weapon_9mmhandgun_unsilenced, CGlockUnsil);
+
+void CGlockUnsil::Spawn()
+{
+	pev->classname = MAKE_STRING("weapon_9mmhandgun"); // hack to allow for old names
+	Precache();
+	m_iId = WEAPON_GLOCK;
+	SET_MODEL(ENT(pev), "models/w_9mmhandgun.mdl");
+
+	m_iDefaultAmmo = GLOCK_DEFAULT_GIVE;
+
+	FallInit(); // get ready to fall down.
+}
