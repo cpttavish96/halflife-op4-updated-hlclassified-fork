@@ -311,13 +311,13 @@ IMPLEMENT_SAVERESTORE(COFMedicAlly, COFSquadTalkMonster);
 
 const char* COFMedicAlly::pMedicSentences[] =
 	{
-		"FG_GREN",	  // grenade scared grunt
-		"FG_ALERT",	  // sees player
-		"FG_MONSTER", // sees monster
-		"FG_COVER",	  // running to cover
-		"FG_THROW",	  // about to throw grenade
-		"FG_CHARGE",  // running out to get the enemy
-		"FG_TAUNT",	  // say rude things
+		"HG_GREN",	  // grenade scared grunt
+		"HG_ALERT",	  // sees player
+		"HG_MONSTER", // sees monster
+		"HG_COVER",	  // running to cover
+		"HG_THROW",	  // about to throw grenade
+		"HG_CHARGE",  // running out to get the enemy
+		"HG_TAUNT",	  // say rude things
 };
 
 enum
@@ -376,7 +376,7 @@ void COFMedicAlly::GibMonster()
 
 		if ((pev->weapons & MedicAllyWeaponFlag::Glock) != 0)
 		{
-			pGun = DropItem("weapon_9mmhandgun", vecGunPos, vecGunAngles);
+			pGun = DropItem("weapon_9mmhandgun_unsilenced", vecGunPos, vecGunAngles);
 		}
 		else if ((pev->weapons & MedicAllyWeaponFlag::DesertEagle) != 0)
 		{
@@ -759,7 +759,7 @@ bool COFMedicAlly::TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, f
 			if (gpGlobals->time - m_flLastHitByPlayer < 4.0 && m_iPlayerHits > 2 && ((m_afMemory & bits_MEMORY_SUSPICIOUS) != 0 || IsFacing(pevAttacker, pev->origin)))
 			{
 				// Alright, now I'm pissed!
-				PlaySentence("FG_MAD", 4, VOL_NORM, ATTN_NORM);
+				PlaySentence("HG_MAD", 4, VOL_NORM, ATTN_NORM);
 
 				Remember(bits_MEMORY_PROVOKED);
 				StopFollowing(true);
@@ -768,7 +768,7 @@ bool COFMedicAlly::TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, f
 			else
 			{
 				// Hey, be careful with that
-				PlaySentence("FG_SHOT", 4, VOL_NORM, ATTN_NORM);
+				PlaySentence("HG_SHOT", 4, VOL_NORM, ATTN_NORM);
 				Remember(bits_MEMORY_SUSPICIOUS);
 
 				if (4.0 > gpGlobals->time - m_flLastHitByPlayer)
@@ -783,7 +783,7 @@ bool COFMedicAlly::TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, f
 		}
 		else if (!m_hEnemy->IsPlayer())
 		{
-			PlaySentence("FG_SHOT", 4, VOL_NORM, ATTN_NORM);
+			PlaySentence("HG_SHOT", 4, VOL_NORM, ATTN_NORM);
 		}
 	}
 
@@ -847,15 +847,15 @@ void COFMedicAlly::IdleSound()
 			switch (RANDOM_LONG(0, 2))
 			{
 			case 0: // check in
-				SENTENCEG_PlayRndSz(ENT(pev), "FG_CHECK", MEDIC_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				SENTENCEG_PlayRndSz(ENT(pev), "HG_CHECK", MEDIC_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
 				g_fMedicAllyQuestion = 1;
 				break;
 			case 1: // question
-				SENTENCEG_PlayRndSz(ENT(pev), "FG_QUEST", MEDIC_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				SENTENCEG_PlayRndSz(ENT(pev), "HG_QUEST", MEDIC_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
 				g_fMedicAllyQuestion = 2;
 				break;
 			case 2: // statement
-				SENTENCEG_PlayRndSz(ENT(pev), "FG_IDLE", MEDIC_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				SENTENCEG_PlayRndSz(ENT(pev), "HG_IDLE", MEDIC_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
 				break;
 			}
 		}
@@ -864,10 +864,10 @@ void COFMedicAlly::IdleSound()
 			switch (g_fMedicAllyQuestion)
 			{
 			case 1: // check in
-				SENTENCEG_PlayRndSz(ENT(pev), "FG_CLEAR", MEDIC_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				SENTENCEG_PlayRndSz(ENT(pev), "HG_CLEAR", MEDIC_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
 				break;
 			case 2: // question
-				SENTENCEG_PlayRndSz(ENT(pev), "FG_ANSWER", MEDIC_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				SENTENCEG_PlayRndSz(ENT(pev), "HG_ANSWER", MEDIC_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
 				break;
 			}
 			g_fMedicAllyQuestion = 0;
@@ -1004,7 +1004,7 @@ void COFMedicAlly::HandleAnimEvent(MonsterEvent_t* pEvent)
 		// now spawn a gun.
 		if ((pev->weapons & MedicAllyWeaponFlag::Glock) != 0)
 		{
-			DropItem("weapon_9mmhandgun", vecGunPos, vecGunAngles);
+			DropItem("weapon_9mmhandgun_unsilenced", vecGunPos, vecGunAngles);
 		}
 		else
 		{
@@ -1094,7 +1094,7 @@ void COFMedicAlly::HandleAnimEvent(MonsterEvent_t* pEvent)
 	{
 		if (FOkToSpeak())
 		{
-			SENTENCEG_PlayRndSz(ENT(pev), "FG_ALERT", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+			SENTENCEG_PlayRndSz(ENT(pev), "HG_ALERT", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 			JustSpoke();
 		}
 	}
@@ -1112,7 +1112,7 @@ void COFMedicAlly::Spawn()
 {
 	Precache();
 
-	SET_MODEL(ENT(pev), "models/massn.mdl");
+	SET_MODEL(ENT(pev), "models/hgrunt_medic.mdl");
 	UTIL_SetSize(pev, VEC_HUMAN_HULL_MIN, VEC_HUMAN_HULL_MAX);
 
 	pev->solid = SOLID_SLIDEBOX;
@@ -1208,7 +1208,7 @@ void COFMedicAlly::Spawn()
 //=========================================================
 void COFMedicAlly::Precache()
 {
-	PRECACHE_MODEL("models/massn.mdl");
+	PRECACHE_MODEL("models/hgrunt_medic.mdl");
 
 	TalkInit();
 
@@ -1439,7 +1439,7 @@ void COFMedicAlly::PainSound()
 			// pain sentences are rare
 			if (FOkToSpeak())
 			{
-				SENTENCEG_PlayRndSz(ENT(pev), "FG_PAIN", MEDIC_SENTENCE_VOLUME, ATTN_NORM, 0, PITCH_NORM);
+				SENTENCEG_PlayRndSz(ENT(pev), "HG_PAIN", MEDIC_SENTENCE_VOLUME, ATTN_NORM, 0, PITCH_NORM);
 				JustSpoke();
 				return;
 			}
@@ -2388,7 +2388,7 @@ Schedule_t* COFMedicAlly::GetSchedule()
 
 				if (FOkToSpeak())
 				{
-					SENTENCEG_PlayRndSz(ENT(pev), "FG_GREN", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					SENTENCEG_PlayRndSz(ENT(pev), "HG_GREN", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 					JustSpoke();
 				}
 				return GetScheduleOfType(SCHED_TAKE_COVER_FROM_BEST_SOUND);
@@ -2410,7 +2410,7 @@ Schedule_t* COFMedicAlly::GetSchedule()
 		{
 			if (FOkToSpeak())
 			{
-				PlaySentence("FG_KILL", 4, VOL_NORM, ATTN_NORM);
+				PlaySentence("HG_KILL", 4, VOL_NORM, ATTN_NORM);
 			}
 
 			// call base class, all code to handle dead enemies is centralized there.
@@ -2455,13 +2455,13 @@ Schedule_t* COFMedicAlly::GetSchedule()
 					{
 						if ((m_hEnemy != NULL) && m_hEnemy->IsPlayer())
 							// player
-							SENTENCEG_PlayRndSz(ENT(pev), "FG_ALERT", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+							SENTENCEG_PlayRndSz(ENT(pev), "HG_ALERT", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 						else if ((m_hEnemy != NULL) &&
 								 (m_hEnemy->Classify() != CLASS_PLAYER_ALLY) &&
 								 (m_hEnemy->Classify() != CLASS_HUMAN_PASSIVE) &&
 								 (m_hEnemy->Classify() != CLASS_MACHINE))
 							// monster
-							SENTENCEG_PlayRndSz(ENT(pev), "FG_MONST", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+							SENTENCEG_PlayRndSz(ENT(pev), "HG_MONST", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 
 						JustSpoke();
 					}
@@ -2507,7 +2507,7 @@ Schedule_t* COFMedicAlly::GetSchedule()
 				//!!!KELLY - this grunt was hit and is going to run to cover.
 				if (FOkToSpeak()) // && RANDOM_LONG(0,1))
 				{
-					//SENTENCEG_PlayRndSz( ENT(pev), "FG_COVER", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					//SENTENCEG_PlayRndSz( ENT(pev), "HG_COVER", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 					m_iSentence = MEDIC_SENT_COVER;
 					//JustSpoke();
 				}
@@ -2562,7 +2562,7 @@ Schedule_t* COFMedicAlly::GetSchedule()
 				//!!!KELLY - this grunt is about to throw or fire a grenade at the player. Great place for "fire in the hole"  "frag out" etc
 				if (FOkToSpeak())
 				{
-					SENTENCEG_PlayRndSz(ENT(pev), "FG_THROW", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					SENTENCEG_PlayRndSz(ENT(pev), "HG_THROW", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 					JustSpoke();
 				}
 				return GetScheduleOfType(SCHED_RANGE_ATTACK2);
@@ -2573,7 +2573,7 @@ Schedule_t* COFMedicAlly::GetSchedule()
 				// charge the enemy's position.
 				if (FOkToSpeak()) // && RANDOM_LONG(0,1))
 				{
-					//SENTENCEG_PlayRndSz( ENT(pev), "FG_CHARGE", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					//SENTENCEG_PlayRndSz( ENT(pev), "HG_CHARGE", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 					m_iSentence = MEDIC_SENT_CHARGE;
 					//JustSpoke();
 				}
@@ -2587,7 +2587,7 @@ Schedule_t* COFMedicAlly::GetSchedule()
 				// grunt's covered position. Good place for a taunt, I guess?
 				if (FOkToSpeak() && RANDOM_LONG(0, 1))
 				{
-					SENTENCEG_PlayRndSz(ENT(pev), "FG_TAUNT", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					SENTENCEG_PlayRndSz(ENT(pev), "HG_TAUNT", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 					JustSpoke();
 				}
 				return GetScheduleOfType(SCHED_STANDOFF);
@@ -2690,7 +2690,7 @@ Schedule_t* COFMedicAlly::GetScheduleOfType(int Type)
 			{
 				if (FOkToSpeak())
 				{
-					SENTENCEG_PlayRndSz(ENT(pev), "FG_THROW", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					SENTENCEG_PlayRndSz(ENT(pev), "HG_THROW", MEDIC_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 					JustSpoke();
 				}
 				return slMedicAllyTossGrenadeCover;
@@ -2868,16 +2868,16 @@ void COFMedicAlly::TalkInit()
 {
 	COFSquadTalkMonster::TalkInit();
 
-	m_szGrp[TLK_ANSWER] = "FG_ANSWER";
-	m_szGrp[TLK_QUESTION] = "FG_QUESTION";
-	m_szGrp[TLK_IDLE] = "FG_IDLE";
-	m_szGrp[TLK_STARE] = "FG_STARE";
-	m_szGrp[TLK_USE] = "FG_OK";
-	m_szGrp[TLK_UNUSE] = "FG_WAIT";
-	m_szGrp[TLK_STOP] = "FG_STOP";
+	m_szGrp[TLK_ANSWER] = "HG_ANSWER";
+	m_szGrp[TLK_QUESTION] = "HG_QUESTION";
+	m_szGrp[TLK_IDLE] = "HG_IDLE";
+	m_szGrp[TLK_STARE] = "HG_STARE";
+	m_szGrp[TLK_USE] = "HG_OK";
+	m_szGrp[TLK_UNUSE] = "HG_WAIT";
+	m_szGrp[TLK_STOP] = "HG_STOP";
 
-	m_szGrp[TLK_NOSHOOT] = "FG_SCARED";
-	m_szGrp[TLK_HELLO] = "FG_HELLO";
+	m_szGrp[TLK_NOSHOOT] = "HG_SCARED";
+	m_szGrp[TLK_HELLO] = "HG_HELLO";
 
 	m_szGrp[TLK_PLHURT1] = "!FG_CUREA";
 	m_szGrp[TLK_PLHURT2] = "!FG_CUREB";
@@ -2885,12 +2885,12 @@ void COFMedicAlly::TalkInit()
 
 	m_szGrp[TLK_PHELLO] = NULL;			  //"BA_PHELLO";		// UNDONE
 	m_szGrp[TLK_PIDLE] = NULL;			  //"BA_PIDLE";			// UNDONE
-	m_szGrp[TLK_PQUESTION] = "FG_PQUEST"; // UNDONE
+	m_szGrp[TLK_PQUESTION] = "HG_PQUEST"; // UNDONE
 
-	m_szGrp[TLK_SMELL] = "FG_SMELL";
+	m_szGrp[TLK_SMELL] = "HG_SMELL";
 
-	m_szGrp[TLK_WOUND] = "FG_WOUND";
-	m_szGrp[TLK_MORTAL] = "FG_MORTAL";
+	m_szGrp[TLK_WOUND] = "HG_WOUND";
+	m_szGrp[TLK_MORTAL] = "HG_MORTAL";
 
 	// get voice for head - just one barney voice for now
 	m_voicePitch = 100;
@@ -2900,13 +2900,13 @@ void COFMedicAlly::AlertSound()
 {
 	if (m_hEnemy && FOkToSpeak())
 	{
-		PlaySentence("FG_ATTACK", RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_NORM);
+		PlaySentence("HG_ATTACK", RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_NORM);
 	}
 }
 
 void COFMedicAlly::DeclineFollowing()
 {
-	PlaySentence("FG_POK", 2, VOL_NORM, ATTN_NORM);
+	PlaySentence("HG_POK", 2, VOL_NORM, ATTN_NORM);
 }
 
 bool COFMedicAlly::KeyValue(KeyValueData* pkvd)

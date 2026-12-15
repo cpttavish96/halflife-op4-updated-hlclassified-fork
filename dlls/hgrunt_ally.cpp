@@ -52,9 +52,9 @@ extern DLL_GLOBAL int g_iSkillLevel;
 //=========================================================
 // monster-specific DEFINE's
 //=========================================================
-#define GRUNT_MP5_CLIP_SIZE 36 // how many bullets in a clip? - NOTE: 3 round burst sound, so keep as 3 * x!
+#define GRUNT_MP5_CLIP_SIZE 30 // how many bullets in a clip? - NOTE: 3 round burst sound, so keep as 3 * x!
 #define GRUNT_SHOTGUN_CLIP_SIZE 8
-#define GRUNT_SAW_CLIP_SIZE 36
+#define GRUNT_SAW_CLIP_SIZE 50
 #define GRUNT_VOL 0.35		 // volume of grunt sounds
 #define GRUNT_ATTN ATTN_NORM // attenutation of grunt sentences
 #define HGRUNT_LIMP_HEALTH 20
@@ -377,15 +377,16 @@ void CHGruntAlly::GibMonster()
 			pGun->pev->avelocity = Vector(0, RANDOM_FLOAT(200, 400), 0);
 		}
 
-		// if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::GrenadeLauncher))
-		// {
-		// 	pGun = DropItem("ammo_ARgrenades", vecGunPos, vecGunAngles);
-		// 	if (pGun)
-		// 	{
-		// 		pGun->pev->velocity = Vector(RANDOM_FLOAT(-100, 100), RANDOM_FLOAT(-100, 100), RANDOM_FLOAT(200, 300));
-		// 		pGun->pev->avelocity = Vector(0, RANDOM_FLOAT(200, 400), 0);
-		// 	}
-		// }
+		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::GrenadeLauncher))
+		{
+			DropItem("weapon_m4", vecGunPos, vecGunAngles);
+			pGun = DropItem("ammo_ARgrenades", vecGunPos, vecGunAngles);
+			if (pGun)
+			{
+				pGun->pev->velocity = Vector(RANDOM_FLOAT(-100, 100), RANDOM_FLOAT(-100, 100), RANDOM_FLOAT(200, 300));
+				pGun->pev->avelocity = Vector(0, RANDOM_FLOAT(200, 400), 0);
+			}
+		}
 
 		m_iWeaponIdx = HGruntAllyWeapon::None;
 	}
@@ -957,6 +958,48 @@ void CHGruntAlly::Shoot()
 
 	Vector angDir = UTIL_VecToAngles(vecShootDir);
 	SetBlending(0, angDir.x);
+
+	if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::GrenadeLauncher))
+	{
+		switch (RANDOM_LONG(0, 2))
+		{
+			case 0:
+				EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/m41.wav", 1, ATTN_NORM);
+				break;
+			case 1:
+				EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/m42.wav", 1, ATTN_NORM);
+				break;
+			case 2:
+				EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/m43.wav", 1, ATTN_NORM);
+				break;
+		}
+	}
+	else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Saw))
+	{
+		if (RANDOM_LONG(0, 1))
+		{
+			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/saw_fire1.wav", 1, ATTN_NORM);
+		}
+		else
+		{
+			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/saw_fire2.wav", 1, ATTN_NORM);
+		}
+	}
+	else 
+	{
+		switch (RANDOM_LONG(0, 2))
+		{
+			case 0:
+				EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks1.wav", 1, ATTN_NORM);
+				break;
+			case 1:
+				EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks2.wav", 1, ATTN_NORM);
+				break;
+			case 2:
+				EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks3.wav", 1, ATTN_NORM);
+				break;
+		}
+	}
 }
 
 //=========================================================
@@ -1008,23 +1051,26 @@ void CHGruntAlly::HandleAnimEvent(MonsterEvent_t* pEvent)
 		SetBodygroup(HGruntAllyBodygroup::Weapons, HGruntAllyWeapon::None);
 
 		// now spawn a gun.
-		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Shotgun))
+		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::GrenadeLauncher))
 		{
-			DropItem("weapon_shotgun", vecGunPos, vecGunAngles);
+			DropItem("weapon_m4", vecGunPos, vecGunAngles);
+			DropItem("ammo_ARgrenades", vecGunPos, vecGunAngles);
 		}
-		else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Saw))
+		else 
 		{
-			DropItem("weapon_m249", vecGunPos, vecGunAngles);
+			if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Shotgun))
+			{
+				DropItem("weapon_shotgun", vecGunPos, vecGunAngles);
+			}
+			else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Saw))
+			{
+				DropItem("weapon_m249", vecGunPos, vecGunAngles);
+			}
+			else
+			{
+				DropItem("weapon_9mmAR", vecGunPos, vecGunAngles);
+			}
 		}
-		else
-		{
-			DropItem("weapon_9mmAR", vecGunPos, vecGunAngles);
-		}
-
-		// if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::GrenadeLauncher))
-		// {
-		// 	DropItem("ammo_ARgrenades", BodyTarget(pev->origin), vecGunAngles);
-		// }
 
 		m_iWeaponIdx = HGruntAllyWeapon::None;
 	}
@@ -1075,29 +1121,15 @@ void CHGruntAlly::HandleAnimEvent(MonsterEvent_t* pEvent)
 
 	case HGRUNT_AE_BURST1:
 	{
-		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::MP5))
-		{
-			Shoot();
-
-			// the first round of the three round burst plays the sound and puts a sound in the world sound list.
-			if (RANDOM_LONG(0, 1))
-			{
-				EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks1.wav", 1, ATTN_NORM);
-			}
-			else
-			{
-				EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks2.wav", 1, ATTN_NORM);
-			}
-		}
-		else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Saw))
-		{
-			ShootSaw();
-		}
-		else
+		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Shotgun))
 		{
 			Shotgun();
 
 			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/sbarrel1.wav", 1, ATTN_NORM);
+		}
+		else
+		{
+			Shoot();
 		}
 
 		CSoundEnt::InsertSound(bits_SOUND_COMBAT, pev->origin, 384, 0.3);
@@ -1106,14 +1138,7 @@ void CHGruntAlly::HandleAnimEvent(MonsterEvent_t* pEvent)
 
 	case HGRUNT_AE_BURST2:
 	case HGRUNT_AE_BURST3:
-		if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::MP5))
-		{
-			Shoot();
-		}
-		else if (FBitSet(pev->weapons, HGruntAllyWeaponFlag::Saw))
-		{
-			ShootSaw();
-		}
+		Shoot();
 		break;
 
 	case HGRUNT_AE_KICK:
@@ -1178,10 +1203,11 @@ void CHGruntAlly::Spawn()
 	pev->body = 0;
 	m_iGruntTorso = HGruntAllyTorso::Normal;
 
-	if ((pev->weapons & HGruntAllyWeaponFlag::MP5) != 0)
+	if ((pev->weapons & HGruntAllyWeaponFlag::GrenadeLauncher) != 0)
 	{
-		m_iWeaponIdx = HGruntAllyWeapon::MP5;
+		m_iWeaponIdx = HGruntAllyWeapon::M4;
 		m_cClipSize = GRUNT_MP5_CLIP_SIZE;
+		m_iGruntTorso = HGruntAllyTorso::Saw;
 	}
 	else if ((pev->weapons & HGruntAllyWeaponFlag::Shotgun) != 0)
 	{
@@ -1194,6 +1220,11 @@ void CHGruntAlly::Spawn()
 		m_iWeaponIdx = HGruntAllyWeapon::Saw;
 		m_cClipSize = GRUNT_SAW_CLIP_SIZE;
 		m_iGruntTorso = HGruntAllyTorso::Saw;
+	}
+	else if ((pev->weapons & HGruntAllyWeaponFlag::MP5) != 0)
+	{
+		m_iWeaponIdx = HGruntAllyWeapon::MP5;
+		m_cClipSize = GRUNT_MP5_CLIP_SIZE;
 	}
 	else
 	{
@@ -1260,6 +1291,10 @@ void CHGruntAlly::Precache()
 
 	PRECACHE_SOUND("weapons/hks1.wav");
 	PRECACHE_SOUND("weapons/hks2.wav");
+	PRECACHE_SOUND("weapons/hks3.wav");
+	PRECACHE_SOUND("weapons/m41.wav");
+	PRECACHE_SOUND("weapons/m42.wav");
+	PRECACHE_SOUND("weapons/m43.wav");
 
 	PRECACHE_SOUND("fgrunt/death1.wav");
 	PRECACHE_SOUND("fgrunt/death2.wav");
@@ -3103,6 +3138,11 @@ void CDeadHGruntAlly::Spawn()
 	{
 		SetBodygroup(HGruntAllyBodygroup::Torso, HGruntAllyTorso::Saw);
 		SetBodygroup(HGruntAllyBodygroup::Weapons, HGruntAllyWeapon::Saw);
+	}
+	else if ((pev->weapons & HGruntAllyWeaponFlag::GrenadeLauncher) != 0)
+	{
+		SetBodygroup(HGruntAllyBodygroup::Torso, HGruntAllyTorso::Saw);
+		SetBodygroup(HGruntAllyBodygroup::Weapons, HGruntAllyWeapon::M4);
 	}
 	else
 	{
