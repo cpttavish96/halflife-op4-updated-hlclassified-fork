@@ -181,6 +181,7 @@ void CKnife::BigSwing()
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.0;
 
 		SendWeaponAnim(KNIFE_STAB);
+		UpdateVModel();
 
 		// player "shoot" animation
 		m_pPlayer->SetAnimation(PLAYER_ATTACK1);
@@ -188,6 +189,7 @@ void CKnife::BigSwing()
 	else
 	{
 		SendWeaponAnim(KNIFE_STAB);
+		UpdateVModel();
 
 		// player "shoot" animation
 		m_pPlayer->SetAnimation(PLAYER_ATTACK1);

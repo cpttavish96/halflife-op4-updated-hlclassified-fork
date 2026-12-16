@@ -528,33 +528,12 @@ void CGlock::WeaponIdle()
 	// only idle if the slid isn't back
 	if (m_iClip != 0 && m_iClipLeft != 0)
 	{
-		int iAnim;
 		float flRand = UTIL_SharedRandomFloat(m_pPlayer->random_seed, 0.0, 1.0);
 
 		if (m_bIsAkimbo)
 		{
-			iAnim = ELITE_IDLE;
-		} 
-		else
-		{
-			if (flRand <= 0.3 + 0 * 0.75)
-			{
-				iAnim = GLOCK_IDLE3;
-				m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 49.0 / 16;
-			}
-			else if (flRand <= 0.6 + 0 * 0.875)
-			{
-				iAnim = GLOCK_IDLE1;
-				m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 60.0 / 16.0;
-			}
-			else
-			{
-				iAnim = GLOCK_IDLE2;
-				m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 40.0 / 16.0;
-			}
+			SendWeaponAnim(ELITE_IDLE);
 		}
-		
-		SendWeaponAnim(iAnim);
 	}
 }
 
