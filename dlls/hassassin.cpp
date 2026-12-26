@@ -54,6 +54,8 @@ enum
 #define ASSASSIN_AE_SHOOT1 1
 #define ASSASSIN_AE_TOSS1 2
 #define ASSASSIN_AE_JUMP 3
+#define ASSASSIN_AE_KICK 4
+#define ASSASSIN_AE_KICKSHORT 5
 
 
 #define bits_MEMORY_BADJUMP (bits_MEMORY_CUSTOM1)
@@ -71,7 +73,7 @@ public:
 	Schedule_t* GetSchedule() override;
 	Schedule_t* GetScheduleOfType(int Type) override;
 	bool CheckMeleeAttack1(float flDot, float flDist) override; // jump
-	// bool CheckMeleeAttack2 ( float flDot, float flDist ) override;
+	bool CheckMeleeAttack2(float flDot, float flDist) override; // kick
 	bool CheckRangeAttack1(float flDot, float flDist) override; // shoot
 	bool CheckRangeAttack2(float flDot, float flDist) override; // throw grenade
 	void StartTask(Task_t* pTask) override;
@@ -91,11 +93,14 @@ public:
 	float m_flNextJump;
 	Vector m_vecJumpVelocity;
 
+	CBaseEntity* Kick();
+	float m_flNextKick;
+
 	float m_flNextGrenadeCheck;
 	Vector m_vecTossVelocity;
 	bool m_fThrowGrenade;
 
-	int m_iTargetRenderamt;
+	int m_iTargetRanderamt;
 
 	int m_iFrustration;
 
@@ -111,12 +116,13 @@ TYPEDESCRIPTION CHAssassin::m_SaveData[] =
 
 		DEFINE_FIELD(CHAssassin, m_flNextJump, FIELD_TIME),
 		DEFINE_FIELD(CHAssassin, m_vecJumpVelocity, FIELD_VECTOR),
+		DEFINE_FIELD(CHAssassin, m_flNextKick, FIELD_TIME),
 
 		DEFINE_FIELD(CHAssassin, m_flNextGrenadeCheck, FIELD_TIME),
 		DEFINE_FIELD(CHAssassin, m_vecTossVelocity, FIELD_VECTOR),
 		DEFINE_FIELD(CHAssassin, m_fThrowGrenade, FIELD_BOOLEAN),
 
-		DEFINE_FIELD(CHAssassin, m_iTargetRenderamt, FIELD_INTEGER),
+		DEFINE_FIELD(CHAssassin, m_iTargetRanderamt, FIELD_INTEGER),
 		DEFINE_FIELD(CHAssassin, m_iFrustration, FIELD_INTEGER),
 };
 
@@ -156,7 +162,7 @@ int CHAssassin::ISoundMask()
 //=========================================================
 int CHAssassin::Classify()
 {
-	return CLASS_PLAYER_ALLY;
+	return CLASS_HUMAN_MILITARY;
 }
 
 //=========================================================
@@ -169,6 +175,12 @@ void CHAssassin::SetYawSpeed()
 
 	switch (m_Activity)
 	{
+	case ACT_MELEE_ATTACK1:
+		ys = 120;
+		break;
+	case ACT_MELEE_ATTACK2:
+		ys = 120;
+		break;
 	case ACT_TURN_LEFT:
 	case ACT_TURN_RIGHT:
 		ys = 360;
@@ -231,6 +243,25 @@ void CHAssassin::Shoot()
 	m_cAmmoLoaded--;
 }
 
+CBaseEntity* CHAssassin::Kick()
+{
+	TraceResult tr;
+
+	UTIL_MakeVectors(pev->angles);
+	Vector vecStart = pev->origin;
+	vecStart.z += pev->size.z * 0.5;
+	Vector vecEnd = vecStart + (gpGlobals->v_forward * 70);
+
+	UTIL_TraceHull(vecStart, vecEnd, dont_ignore_monsters, head_hull, ENT(pev), &tr);
+
+	if (tr.pHit)
+	{
+		CBaseEntity* pEntity = CBaseEntity::Instance(tr.pHit);
+		return pEntity;
+	}
+
+	return NULL;
+}
 
 //=========================================================
 // HandleAnimEvent - catches the monster-specific messages
@@ -242,32 +273,58 @@ void CHAssassin::HandleAnimEvent(MonsterEvent_t* pEvent)
 {
 	switch (pEvent->event)
 	{
-	case ASSASSIN_AE_SHOOT1:
-		Shoot();
-		break;
-	case ASSASSIN_AE_TOSS1:
-	{
-		UTIL_MakeVectors(pev->angles);
-		CGrenade::ShootTimed(pev, pev->origin + gpGlobals->v_forward * 34 + Vector(0, 0, 32), m_vecTossVelocity, 2.0);
+		case ASSASSIN_AE_SHOOT1:
+			Shoot();
+			break;
+		case ASSASSIN_AE_TOSS1:
+			{
+				UTIL_MakeVectors(pev->angles);
+				CGrenade::ShootTimed(pev, pev->origin + gpGlobals->v_forward * 34 + Vector(0, 0, 32), m_vecTossVelocity, 2.0);
 
-		m_flNextGrenadeCheck = gpGlobals->time + 6; // wait six seconds before even looking again to see if a grenade can be thrown.
-		m_fThrowGrenade = false;
-		// !!!LATER - when in a group, only try to throw grenade if ordered.
-	}
-	break;
-	case ASSASSIN_AE_JUMP:
-	{
-		// ALERT( at_console, "jumping");
-		UTIL_MakeAimVectors(pev->angles);
-		pev->movetype = MOVETYPE_TOSS;
-		pev->flags &= ~FL_ONGROUND;
-		pev->velocity = m_vecJumpVelocity;
-		m_flNextJump = gpGlobals->time + 3.0;
-	}
-		return;
-	default:
-		CBaseMonster::HandleAnimEvent(pEvent);
+				m_flNextGrenadeCheck = gpGlobals->time + 6; // wait six seconds before even looking again to see if a grenade can be thrown.
+				m_fThrowGrenade = false;
+				// !!!LATER - when in a group, only try to throw grenade if ordered.
+			}
 		break;
+		case ASSASSIN_AE_JUMP:
+			{
+				// ALERT( at_console, "jumping");
+				UTIL_MakeAimVectors(pev->angles);
+				pev->movetype = MOVETYPE_TOSS;
+				pev->flags &= ~FL_ONGROUND;
+				pev->velocity = m_vecJumpVelocity;
+				m_flNextJump = gpGlobals->time + 3.0;
+			}
+			return;
+		case ASSASSIN_AE_KICK:
+		{
+			CBaseEntity* pHurt = Kick();
+
+			if (pHurt)
+			{
+				// SOUND HERE!
+				UTIL_MakeVectors(pev->angles);
+				pHurt->pev->punchangle.x = 15;
+				pHurt->pev->velocity = pHurt->pev->velocity + gpGlobals->v_forward * 100 + gpGlobals->v_up * 50;
+			}
+		}
+		break;
+		case ASSASSIN_AE_KICKSHORT:
+		{
+			CBaseEntity* pHurt = Kick();
+
+			if (pHurt)
+			{
+				// SOUND HERE!
+				UTIL_MakeVectors(pev->angles);
+				pHurt->pev->punchangle.x = 15;
+				pHurt->pev->velocity = pHurt->pev->velocity + gpGlobals->v_forward * 50 + gpGlobals->v_up * 50;
+			}
+		}
+		break;
+		default:
+			CBaseMonster::HandleAnimEvent(pEvent);
+			break;
 	}
 }
 
@@ -293,7 +350,7 @@ void CHAssassin::Spawn()
 
 	m_HackedGunPos = Vector(0, 24, 48);
 
-	m_iTargetRenderamt = 20;
+	m_iTargetRanderamt = 20;
 	pev->renderamt = 20;
 	pev->rendermode = kRenderTransTexture;
 
@@ -343,6 +400,7 @@ Schedule_t slAssassinFail[] =
 				bits_COND_CAN_RANGE_ATTACK1 |
 				bits_COND_CAN_RANGE_ATTACK2 |
 				bits_COND_CAN_MELEE_ATTACK1 |
+				bits_COND_CAN_MELEE_ATTACK2 |
 				bits_COND_HEAR_SOUND,
 
 			bits_SOUND_DANGER |
@@ -367,7 +425,7 @@ Schedule_t slAssassinExposed[] =
 		{
 			tlAssassinExposed,
 			ARRAYSIZE(tlAssassinExposed),
-			bits_COND_CAN_MELEE_ATTACK1,
+			bits_COND_CAN_MELEE_ATTACK1 | bits_COND_CAN_MELEE_ATTACK2,
 			0,
 			"AssassinExposed",
 		},
@@ -396,6 +454,7 @@ Schedule_t slAssassinTakeCoverFromEnemy[] =
 			ARRAYSIZE(tlAssassinTakeCoverFromEnemy),
 			bits_COND_NEW_ENEMY |
 				bits_COND_CAN_MELEE_ATTACK1 |
+				bits_COND_CAN_MELEE_ATTACK2 |
 				bits_COND_HEAR_SOUND,
 
 			bits_SOUND_DANGER,
@@ -533,6 +592,27 @@ Schedule_t slAssassinJump[] =
 			"AssassinJump"},
 };
 
+//=========================================================
+// Kicking Schedules
+//=========================================================
+Task_t tlAssassinKick[] =
+	{
+		// {TASK_STOP_MOVING, (float)0},
+		{TASK_PLAY_SEQUENCE, (float)ACT_MELEE_ATTACK1},
+		// {TASK_SET_SCHEDULE, (float)SCHED_MELEE_ATTACK2},
+		// {TASK_WAIT, (float)0.2},
+		{TASK_SET_SCHEDULE, (float)SCHED_ASSASSIN_EXPOSED},
+};
+
+Schedule_t slAssassinKick[] =
+	{
+		{tlAssassinKick,
+			ARRAYSIZE(tlAssassinKick),
+			0,
+			0,
+			"AssassinKick"},
+};
+
 
 //=========================================================
 // repel
@@ -627,6 +707,29 @@ bool CHAssassin::CheckMeleeAttack1(float flDot, float flDist)
 	return false;
 }
 
+bool CHAssassin::CheckMeleeAttack2(float flDot, float flDist)
+{
+	CBaseMonster* pEnemy;
+
+	if (m_hEnemy != NULL)
+	{
+		pEnemy = m_hEnemy->MyMonsterPointer();
+
+		if (!pEnemy)
+		{
+			return false;
+		}
+	}
+
+	if (flDist <= 64 && flDot >= 0.7 &&
+		pEnemy->Classify() != CLASS_ALIEN_BIOWEAPON &&
+		pEnemy->Classify() != CLASS_PLAYER_BIOWEAPON)
+	{
+		return true;
+	}
+	return false;
+}
+
 //=========================================================
 // CheckRangeAttack1  - drop a cap in their ass
 //
@@ -695,23 +798,23 @@ void CHAssassin::RunAI()
 	// always visible if moving
 	// always visible is not on hard
 	if (g_iSkillLevel != SKILL_HARD || m_hEnemy == NULL || pev->deadflag != DEAD_NO || m_Activity == ACT_RUN || m_Activity == ACT_WALK || (pev->flags & FL_ONGROUND) == 0)
-		m_iTargetRenderamt = 255;
+		m_iTargetRanderamt = 255;
 	else
-		m_iTargetRenderamt = 20;
+		m_iTargetRanderamt = 20;
 
-	if (pev->renderamt > m_iTargetRenderamt)
+	if (pev->renderamt > m_iTargetRanderamt)
 	{
 		if (pev->renderamt == 255)
 		{
 			EMIT_SOUND(ENT(pev), CHAN_BODY, "debris/beamstart1.wav", 0.2, ATTN_NORM);
 		}
 
-		pev->renderamt = V_max(pev->renderamt - 50, m_iTargetRenderamt);
+		pev->renderamt = V_max(pev->renderamt - 50, m_iTargetRanderamt);
 		pev->rendermode = kRenderTransTexture;
 	}
-	else if (pev->renderamt < m_iTargetRenderamt)
+	else if (pev->renderamt < m_iTargetRanderamt)
 	{
-		pev->renderamt = V_min(pev->renderamt + 50, m_iTargetRenderamt);
+		pev->renderamt = V_min(pev->renderamt + 50, m_iTargetRanderamt);
 		if (pev->renderamt == 255)
 			pev->rendermode = kRenderNormal;
 	}
@@ -900,6 +1003,13 @@ Schedule_t* CHAssassin::GetSchedule()
 			return GetScheduleOfType(SCHED_MELEE_ATTACK1);
 		}
 
+		// kick player!
+		if (HasConditions(bits_COND_CAN_MELEE_ATTACK2))
+		{
+			// ALERT( at_console, "melee attack 1\n");
+			return GetScheduleOfType(SCHED_MELEE_ATTACK2);
+		}
+
 		// throw grenade
 		if (HasConditions(bits_COND_CAN_RANGE_ATTACK2))
 		{
@@ -988,6 +1098,8 @@ Schedule_t* CHAssassin::GetScheduleOfType(int Type)
 		{
 			return slAssassinJumpAttack;
 		}
+	case SCHED_MELEE_ATTACK2:
+		return slAssassinKick;
 	case SCHED_ASSASSIN_JUMP:
 	case SCHED_ASSASSIN_JUMP_ATTACK:
 		return slAssassinJumpAttack;
