@@ -47,6 +47,13 @@ enum
 	TASK_ASSASSIN_FALL_TO_GROUND = LAST_COMMON_TASK + 1, // falling and waiting to hit ground
 };
 
+#define HASSASSIN_CROSSBOW (1 << 0)
+#define HASSASSIN_9MMHANDGUN (1 << 1)
+
+#define GUN_GROUP 1
+#define GUN_CROSSBOW 0
+#define GUN_GLOCK 1
+#define GUN_NONE 2
 
 //=========================================================
 // Monster's Anim Events Go Here
@@ -81,6 +88,7 @@ public:
 	void RunTask(Task_t* pTask) override;
 	void DeathSound() override;
 	void IdleSound() override;
+	void GibMonster() override;
 	CUSTOM_SCHEDULES;
 
 	bool Save(CSave& save) override;
@@ -128,12 +136,52 @@ TYPEDESCRIPTION CHAssassin::m_SaveData[] =
 
 IMPLEMENT_SAVERESTORE(CHAssassin, CBaseMonster);
 
+void CHAssassin::GibMonster()
+{
+	Vector vecGunPos;
+	Vector vecGunAngles;
+
+	if (GetBodygroup(GUN_GROUP) != 2)
+	{ // throw a gun if the grunt has one
+		GetAttachment(0, vecGunPos, vecGunAngles);
+
+		CBaseEntity* pGun;
+		if (FBitSet(pev->weapons, HASSASSIN_CROSSBOW))
+		{
+			pGun = DropItem("weapon_crossbow", vecGunPos, vecGunAngles);
+		}
+		else
+		{
+			pGun = DropItem("weapon_9mmhandgun", vecGunPos, vecGunAngles);
+		}
+		if (pGun)
+		{
+			pGun->pev->velocity = Vector(RANDOM_FLOAT(-100, 100), RANDOM_FLOAT(-100, 100), RANDOM_FLOAT(200, 300));
+			pGun->pev->avelocity = Vector(0, RANDOM_FLOAT(200, 400), 0);
+		}
+	}
+
+	CBaseMonster::GibMonster();
+}
 
 //=========================================================
 // DieSound
 //=========================================================
 void CHAssassin::DeathSound()
 {
+	Vector vecGunPos;
+	Vector vecGunAngles;
+	
+	GetAttachment(0, vecGunPos, vecGunAngles);
+	if (FBitSet(pev->weapons, HASSASSIN_CROSSBOW))
+	{
+		DropItem("weapon_crossbow", vecGunPos, vecGunAngles);
+	}
+	else
+	{
+		DropItem("weapon_9mmhandgun", vecGunPos, vecGunAngles);
+	}
+	SetBodygroup(GUN_GROUP, GUN_NONE);
 }
 
 //=========================================================
@@ -204,38 +252,61 @@ void CHAssassin::Shoot()
 		return;
 	}
 
+	pev->effects = 0;
+
 	Vector vecShootOrigin = GetGunPosition();
 	Vector vecShootDir = ShootAtEnemy(vecShootOrigin);
 
-	if (m_flLastShot + 2 < gpGlobals->time)
+	if (FBitSet(pev->weapons, HASSASSIN_CROSSBOW))
 	{
-		m_flDiviation = 0.10;
+		UTIL_MakeVectors(pev->angles);
+
+		// Spawn the crossbow bolt
+		if (m_flLastShot + 1 < gpGlobals->time)
+		{
+			CBaseEntity* pDart = CBaseEntity::Create("crossbow_bolt", vecShootOrigin, UTIL_VecToAngles(vecShootDir), edict());
+			pDart->pev->origin = vecShootOrigin;
+			pDart->pev->angles = UTIL_VecToAngles(vecShootDir);
+			pDart->pev->owner = edict();
+			pDart->pev->velocity = vecShootDir * 1024.0f; // 2048.0f;
+			pDart->pev->speed = 1024.0f; // 2048.0f;
+			pDart->pev->avelocity.z = 10.0f;
+
+			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/xbow_fire1.wav", RANDOM_FLOAT(0.6, 0.8), ATTN_NORM);
+			
+			m_flLastShot = gpGlobals->time;
+		}
 	}
 	else
 	{
-		m_flDiviation -= 0.01;
-		if (m_flDiviation < 0.02)
-			m_flDiviation = 0.02;
+		if (m_flLastShot + 2 < gpGlobals->time)
+		{
+			m_flDiviation = 0.10;
+		}
+		else
+		{
+			m_flDiviation -= 0.01;
+			if (m_flDiviation < 0.02)
+				m_flDiviation = 0.02;
+		}
+		m_flLastShot = gpGlobals->time;
+
+		UTIL_MakeVectors(pev->angles);
+
+		Vector vecShellVelocity = gpGlobals->v_right * RANDOM_FLOAT(40, 90) + gpGlobals->v_up * RANDOM_FLOAT(75, 200) + gpGlobals->v_forward * RANDOM_FLOAT(-40, 40);
+		EjectBrass(pev->origin + gpGlobals->v_up * 32 + gpGlobals->v_forward * 12, vecShellVelocity, pev->angles.y, m_iShell, TE_BOUNCE_SHELL);
+		FireBullets(1, vecShootOrigin, vecShootDir, Vector(m_flDiviation, m_flDiviation, m_flDiviation), 2048, BULLET_MONSTER_9MM); // shoot +-8 degrees
+
+		switch (RANDOM_LONG(0, 1))
+		{
+		case 0:
+			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/pl_gun1.wav", RANDOM_FLOAT(0.6, 0.8), ATTN_NORM);
+			break;
+		case 1:
+			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/pl_gun2.wav", RANDOM_FLOAT(0.6, 0.8), ATTN_NORM);
+			break;
+		}
 	}
-	m_flLastShot = gpGlobals->time;
-
-	UTIL_MakeVectors(pev->angles);
-
-	Vector vecShellVelocity = gpGlobals->v_right * RANDOM_FLOAT(40, 90) + gpGlobals->v_up * RANDOM_FLOAT(75, 200) + gpGlobals->v_forward * RANDOM_FLOAT(-40, 40);
-	EjectBrass(pev->origin + gpGlobals->v_up * 32 + gpGlobals->v_forward * 12, vecShellVelocity, pev->angles.y, m_iShell, TE_BOUNCE_SHELL);
-	FireBullets(1, vecShootOrigin, vecShootDir, Vector(m_flDiviation, m_flDiviation, m_flDiviation), 2048, BULLET_MONSTER_9MM); // shoot +-8 degrees
-
-	switch (RANDOM_LONG(0, 1))
-	{
-	case 0:
-		EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/pl_gun1.wav", RANDOM_FLOAT(0.6, 0.8), ATTN_NORM);
-		break;
-	case 1:
-		EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/pl_gun2.wav", RANDOM_FLOAT(0.6, 0.8), ATTN_NORM);
-		break;
-	}
-
-	pev->effects |= EF_MUZZLEFLASH;
 
 	Vector angDir = UTIL_VecToAngles(vecShootDir);
 	SetBlending(0, angDir.x);
@@ -354,6 +425,22 @@ void CHAssassin::Spawn()
 	pev->renderamt = 20;
 	pev->rendermode = kRenderTransTexture;
 
+	if (pev->weapons == 0)
+	{
+		pev->weapons = HASSASSIN_9MMHANDGUN;
+	}
+
+	if (FBitSet(pev->weapons, HASSASSIN_CROSSBOW))
+	{
+		SetBodygroup(GUN_GROUP, GUN_CROSSBOW);
+		m_cAmmoLoaded = 5;
+	}
+	else
+	{
+		SetBodygroup(GUN_GROUP, GUN_GLOCK);
+		m_cAmmoLoaded = 17;
+	}
+
 	MonsterInit();
 }
 
@@ -366,8 +453,11 @@ void CHAssassin::Precache()
 
 	PRECACHE_SOUND("weapons/pl_gun1.wav");
 	PRECACHE_SOUND("weapons/pl_gun2.wav");
+	PRECACHE_SOUND("weapons/xbow_fire1.wav");
 
 	PRECACHE_SOUND("debris/beamstart1.wav");
+	
+	UTIL_PrecacheOther("crossbow_bolt");
 
 	m_iShell = PRECACHE_MODEL("models/shell.mdl"); // brass shell
 }

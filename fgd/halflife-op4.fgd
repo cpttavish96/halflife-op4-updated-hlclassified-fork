@@ -2133,7 +2133,14 @@
     32 : "SquadLeader" : 0
   ]
 ]
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/hassassin.mdl") = monster_human_assassin : "Human Assassin" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/hassassin.mdl") = monster_human_assassin : "Human Assassin" 
+[
+  weapons(Choices) : "Weapons" : 1 =
+  [
+    0 : "9mmHandgun"
+    1 : "Crossbow"
+  ]
+]
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/hgrunt.mdl") = monster_human_grunt : "Human Grunt (camo)" 
 [
   spawnflags(Flags) =
